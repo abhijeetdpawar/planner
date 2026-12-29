@@ -1,0 +1,38 @@
+2027 planner: setup (once, about 15 minutes, all in Chrome)
+
+1) FIREBASE (holds your synced data; the free "Spark" plan needs no card)
+   a. Open console.firebase.google.com, sign in with your Google account, Create a project.
+   b. Build > Authentication > Get started > Sign-in method > Google > Enable > Save.
+   c. Build > Firestore Database > Create database > production mode. Location: asia-south1 (Mumbai).
+   d. In Firestore open the Rules tab, replace everything with this, then Publish:
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /planners/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+
+   e. Project settings (gear) > Your apps > Web (</>) > register.
+      Copy the block that starts "const firebaseConfig = {" and ends "};".
+   f. Open config.js in a text editor, replace its block with yours, save.
+
+2) GITHUB PAGES (puts the app online)
+   a. At github.com create a PUBLIC repository named planner.
+   b. Add file > Upload files: upload all files from this folder. Commit.
+   c. Settings > Pages > Source: Deploy from a branch > main, / (root) > Save.
+   d. After a few minutes the address is https://YOURNAME.github.io/planner/
+   e. Back in Firebase: Authentication > Settings > Authorized domains >
+      Add domain > YOURNAME.github.io
+
+3) TABLET
+   a. Open the address in Chrome on the Lenovo.
+   b. Menu (three dots) > "Add to Home screen" or "Install app".
+   c. Open it from the home screen and tap "Sign in with Google" (top right).
+   d. Do the same on your phone or computer with the same account.
+
+Already have data in the old file? Export a backup there, then import it in the new app.
+The public repository holds only the app's code. Your entries are stored in Firebase,
+and the rules above let only your account read them.
