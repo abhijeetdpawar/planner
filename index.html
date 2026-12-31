@@ -3187,8 +3187,8 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     var d = localDefaults();
     return {
       v: VERSION,
-      profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week', weight: d.unit === 'oz' ? 'lb' : 'kg', dist: d.unit === 'oz' ? 'mi' : 'km' },
-      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, workout: WP.train.blank()
+      profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, accent: '#63efb0', glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week', weight: d.unit === 'oz' ? 'lb' : 'kg', dist: d.unit === 'oz' ? 'mi' : 'km' },
+      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, workout: WP.train.blank(), finance: { sections: [], accounts: [], tx: [], jars: [] }, board: [], wiped: {}
     };
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -3263,6 +3263,20 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     b.focus.sessions = arr(f.sessions).filter(function (s) { return s && D.isDateStr(s.date) && s.minutes > 0; }).map(function (s) { return { id: String(s.id || uid()), date: s.date, minutes: Math.round(s.minutes), label: str(s.label, 300), at: +s.at || 0 }; });
     if (a && a.start > 0 && a.length > 0) b.focus.active = { start: +a.start, length: +a.length, pausedAt: a.pausedAt > 0 ? +a.pausedAt : null, paused: +a.paused || 0, itemId: a.itemId ? String(a.itemId) : null, label: str(a.label, 300) };
     b.workout = WP.train.clean(d.workout, uid);
+    if (/^#[0-9a-f]{6}$/i.test(p.accent)) b.profile.accent = p.accent.toLowerCase();
+    function rows(x) { return arr(x).filter(function (r) { return r && r.id; }); }
+    function amt(n) { return isFinite(n) ? +n : 0; }
+    var fn = obj(d.finance);
+    b.finance.sections = rows(fn.sections).map(function (x) { return { id: String(x.id), name: str(x.name, 80) }; });
+    b.finance.accounts = rows(fn.accounts).map(function (x) { return { id: String(x.id), sec: String(x.sec), name: str(x.name, 80), open: amt(x.open) }; });
+    b.finance.tx = rows(fn.tx).map(function (x) { return { id: String(x.id), acc: String(x.acc), type: x.type === 'in' ? 'in' : 'out', amount: amt(x.amount), note: str(x.note, 80), date: D.isDateStr(x.date) ? x.date : D.fromDate(new Date()) }; });
+    b.finance.jars = rows(fn.jars).map(function (x) { return { id: String(x.id), name: str(x.name, 80), target: amt(x.target) || 1, log: rows(x.log).map(function (e) { return { id: String(e.id), amount: amt(e.amount), date: D.isDateStr(e.date) ? e.date : D.fromDate(new Date()) }; }) }; });
+    b.board = rows(d.board).map(function (x) {
+      var o = { id: String(x.id), type: x.type === 'img' ? 'img' : 'text', x: amt(x.x), y: amt(x.y), size: amt(x.size) || 48, z: amt(x.z) };
+      if (o.type === 'img') o.img = String(x.img); else { o.text = str(x.text, 2000); o.color = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ffffff'; o.bold = !!x.bold; }
+      return o;
+    });
+    Object.keys(obj(d.wiped)).forEach(function (k) { if (d.wiped[k] > 0) b.wiped[k] = +d.wiped[k]; });
     b.journal = dateMap(d.journal, function (e) {
       e = obj(e); var o = { text: str(e.text, 50000), mood: e.mood >= 1 && e.mood <= 5 ? Math.round(e.mood) : null };
       return o.text || o.mood ? o : null;
@@ -3344,6 +3358,12 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     },
     erase: function () { if (WP.onErase) WP.onErase(); state = blank(); try { localStorage.removeItem(BAD); } catch (e) { } write(); emit('change'); },
     normalize: normalize,
+    restore: function (d) { var n = normalize(d), w = state.wiped; n.wiped = { all: Math.max(Date.now(), (w.all || 0) + 1) }; n.profile.setup = true; state = n; write(); emit('change'); },
+    wipe: function (kind) {
+      var b = blank(), t = Math.max(Date.now(), (state.wiped[kind] || 0) + 1);
+      if (kind === 'all') { b.profile = state.profile; b.wiped = state.wiped; state = b; } else state[kind] = b[kind];
+      state.wiped[kind] = t; write(); emit('change');
+    },
     pull: function () { if (sync()) emit('remote'); },
     applyRemote: function (d) { state = normalize(d); write(); emit('remote'); }
   };
@@ -3557,6 +3577,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
   'use strict';
   /* the colors named at the top of styles.css */
   var tones = {};
+  (window.WP = window.WP || {}).retone = function () { tones = {}; };
   function tone(name, a) {
     var c = tones[name], v;
     if (!c) { v = getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim().replace('#', ''); c = tones[name] = [0, 2, 4].map(function (i) { return parseInt(v.slice(i, i + 2), 16) || 0; }).join(','); }
@@ -3817,7 +3838,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['journal', 'Journal']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['journal', 'Journal']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: S.get().profile.lengths[1], focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -3917,6 +3938,8 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     habits: 'M12 4a8 8 0 1 0 0 16a8 8 0 0 0 0-16z M8.5 12.2l2.4 2.4 4.6-5',
     workout: 'M7 7v10 M4 9.5v5 M17 7v10 M20 9.5v5 M7 12h10',
     minus: 'M5 12h14',
+    finance: 'M4 7h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 7l11-3v3 M16 13h1',
+    board: 'M4 5h16v14H4z M8 14l3-3 3 3 2-2 4 4 M8.5 8.5h.01',
     focus: 'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M12 10.5V14 M9.5 3.5h5 M12 3.5V7',
     journal: 'M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5z M6 18.5A1.5 1.5 0 0 1 7.5 17H18 M9.5 8h5 M9.5 11h3.5',
     settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4',
@@ -4684,7 +4707,8 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
       h('div.rail-main', null, MENUS.map(function (m, i) {
         return h('button', { type: 'button', 'data-view': m[0], title: m[1] + ' (' + (i + 1) + ')', onclick: function () { go(m[0]); } }, icon(m[0]), h('span', { text: m[1] }));
       })),
-      h('button.rail-settings', { type: 'button', 'data-view': 'settings', title: 'Settings', onclick: function () { go('settings'); } }, icon('settings'), h('span', { text: 'Settings' })));
+      h('div.rail-foot', null, h('button', { type: 'button', 'data-view': 'board', title: 'Vision board', onclick: function () { go('board'); } }, icon('board'), h('span', { text: 'Vision' })),
+        h('button', { type: 'button', 'data-view': 'settings', title: 'Settings', onclick: function () { go('settings'); } }, icon('settings'), h('span', { text: 'Settings' }))));
   }
   function fit() {
     var w = window.innerWidth, hh = window.innerHeight, phone = w <= 760;
@@ -6812,37 +6836,20 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
         if (perm === 'denied') { noteLine = 'Notifications are blocked for this page in your browser settings.'; A.render(); return; }
         Promise.resolve(Notification.requestPermission()).then(function (r) { noteLine = r === 'granted' ? '' : 'Notifications were not allowed, so reminders stay off.'; set(function (x) { x.reminders = r === 'granted'; }); });
       } }, h('i'), h('span', { text: 'Remind me when a planned time arrives' }));
-      var data;
-      if (confirmErase) data = h('div.confirm', { key: 'erase', role: 'alertdialog', 'aria-label': 'Erase everything' }, h('p', { text: 'Erase your plan, goals, habits, workouts, water, focus time and journal?' }),
-        h('div.row-actions', null, h('button.btn.danger-solid', { type: 'button', text: 'Erase for good', 'data-fk': 's-erase2', onclick: function () {
-          var before = S.exportText();
-          confirmErase = false; A.forget(); S.erase(); A.$('app').hidden = true; WP.welcome();
-          A.toast('Everything erased', function () { S.importText(before); A.begin(); });
-        } }),
-          h('button.btn', { type: 'button', text: 'Keep my data', 'data-fk': 's-keep', onclick: function () { confirmErase = false; A.render(); } })));
-      else if (pendingBackup) data = h('div.confirm', { key: 'load', role: 'alertdialog', 'aria-label': 'Load backup' }, h('p', { text: 'Replace everything here with the backup \u201c' + pendingBackup.name + '\u201d?' }),
-        h('div.row-actions', null, h('button.btn.solid', { type: 'button', text: 'Replace with backup', 'data-fk': 's-load2', onclick: function () {
-          var b = pendingBackup, before = S.exportText(); pendingBackup = null;
-          try { S.importText(b.text); A.toast('Backup loaded', function () { S.importText(before); }); } catch (err) { A.toast(err.message); A.render(); }
-        } }), h('button.btn', { type: 'button', text: 'Cancel', 'data-fk': 's-load-no', onclick: function () { pendingBackup = null; A.render(); } })));
-      else data = h('div.data-actions', { key: 'actions' },
-        h('button.btn', { type: 'button', text: 'Download a backup', 'data-fk': 's-save', onclick: function () { A.download('ambitious-planner-backup-' + A.today() + '.json', S.exportText(), 'application/json'); A.toast('Backup downloaded'); } }),
-        h('button.btn', { type: 'button', text: 'Load a backup', 'data-fk': 's-load', onclick: function () { A.pickFile('.json,application/json', function (text, fname) {
-          try { var d = JSON.parse(text); if (!d || typeof d !== 'object' || !((d.app === 'ambitious-planner' && d.data) || (d.profile && d.items))) throw 0; pendingBackup = { text: text, name: fname }; A.render(); }
-          catch (err) { A.toast('That file is not a planner backup.'); }
-        }); } }),
-        h('button.btn', { type: 'button', text: 'Add events from a calendar file', 'data-fk': 's-ics-in', title: 'Reads a .ics file from Google, Apple or Outlook calendar', onclick: function () { A.pickFile('.ics,text/calendar', importCalendar); } }),
+      var data = {};
+      data.calendar = h('div.data-actions', { key: 'cal' },
+        h('button.btn', { type: 'button', text: 'Add events from a calendar file', 'data-fk': 's-ics-in', onclick: function () { A.pickFile('.ics,text/calendar', importCalendar); } }),
         h('button.btn', { type: 'button', text: 'Save the plan as a calendar file', 'data-fk': 's-ics-out', onclick: function () {
           var items = S.get().items.filter(function (i) { return i.date; });
           if (!items.length) { A.toast('There is nothing with a day in the plan yet.'); return; }
           A.download('ambitious-planner-' + A.today() + '.ics', WP.ics.buildICS(items), 'text/calendar'); A.toast(items.length + (items.length === 1 ? ' item' : ' items') + ' saved as a calendar file');
-        } }),
-        h('button.btn.ghost.danger', { type: 'button', 'data-fk': 's-erase', onclick: function () { confirmErase = true; A.render(); } }, icon('trash'), 'Erase everything'));
+        } }));
       A.patch(box, h('div.pageview.settingsview', null, bar('Settings'),
         h('div.set-grid', null,
           h('section.panel.glass.lens', { 'aria-label': 'You and your days' }, h('h2', { text: 'You' }),
             row('Name', name),
             row('Week starts on', seg('Week starts on', [[0, 'Sunday'], [1, 'Monday'], [6, 'Saturday']], p.weekStart, function (v) { ui.week = null; set(function (x) { x.weekStart = v; }); }, 's-ws')),
+            row('Accent colour', WP.accentRow()),
             row('Clock', seg('Clock', [[12, '12 hour'], [24, '24 hour']], p.clock, function (v) { set(function (x) { x.clock = v; }); }, 's-clock'))),
           h('section.panel.glass.lens', { 'aria-label': 'Water and workouts' }, h('h2', { text: 'Water and workouts' }),
             row('Water unit', seg('Water unit', [['ml', 'Milliliters'], ['oz', 'Ounces']], p.unit, function (v) {
@@ -6856,8 +6863,9 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
             h('p.help', { text: canNotify ? 'Only works while this planner is open.' : 'This browser cannot show notifications.' }),
             noteLine ? h('p.help.warn', { text: noteLine }) : null),
           h('section.panel.glass.lens', { 'aria-label': 'Your data' }, h('h2', { text: 'Your data' }),
-            h('p.help', { text: 'Saved in this browser only. Download a backup to move it or keep it safe.' }),
-            data))));
+            h('p.help', { text: 'Saved on this device. When you sign in with Google it also syncs to your private cloud.' }),
+            WP.dataPanel()),
+          h('section.panel.glass.lens', { 'aria-label': 'Calendar' }, h('h2', { text: 'Calendar' }), data.calendar))));
     },
     escape: function () { if (confirmErase || pendingBackup) { confirmErase = false; pendingBackup = null; A.render(); } }
   };
@@ -6905,6 +6913,420 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
   };
 })();
 
+</script>
+<style>
+.photo { filter: hue-rotate(var(--hue, 0deg)) saturate(var(--psat, 1)); }
+[data-part=morning] .photo { filter: brightness(1.16) hue-rotate(var(--hue, 0deg)) saturate(var(--psat, 1)); }
+[data-part=afternoon] .photo { filter: brightness(1.1) hue-rotate(var(--hue, 0deg)) saturate(var(--psat, 1)); }
+.rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: .25rem; }
+.rail { overflow-y: auto; scrollbar-width: none; }
+dialog.box { margin: auto; width: min(30rem, 92vw); max-height: 88dvh; overflow-y: auto; border: 0; border-radius: var(--r-panel); padding: 1.3rem 1.4rem; color: var(--ice); background: #0d131a; box-shadow: var(--glass-shadow); }
+dialog.box::backdrop { background: rgba(0,0,0,.6); }
+.box-body { display: flex; flex-direction: column; gap: .7rem; margin: .9rem 0; }
+.box-row { display: flex; flex-direction: column; gap: .3rem; color: var(--mist); }
+.box-row .field { color: var(--ice); } .box-row option { background: #0d131a; }
+.box-foot { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.finview, .boardview { flex: none; }
+.stats3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 1rem; }
+.stat span { color: var(--mist); } .stat b { font-weight: 300; font-size: 2.2rem; }
+.fcols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr); gap: 1rem; align-items: start; }
+@media (max-width: 760px) { .fcols, .stats3 { grid-template-columns: 1fr; } }
+.fcol { display: flex; flex-direction: column; gap: .8rem; min-width: 0; }
+.fhead { display: flex; align-items: center; gap: .6rem; justify-content: space-between; flex-wrap: wrap; }
+.title-btn { font-size: 1.15rem; font-weight: 500; text-align: left; padding: .2rem 0; overflow-wrap: anywhere; }
+.frow { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; text-align: left; padding: .65rem .2rem; border-bottom: 1px solid var(--hair); flex: none; }
+.frow span { min-width: 0; overflow-wrap: anywhere; } .frow small { display: block; color: var(--dim); }
+.frow b { font-weight: 500; white-space: nowrap; } .frow b.in { color: var(--ac); } .frow b.out { color: var(--warn); }
+.jars { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .8rem; }
+.jar { align-items: center; text-align: center; gap: .4rem; }
+.jar-art { width: 6rem; height: 7.5rem; } .jar-art .fill { fill: var(--ac); opacity: .75; } .jar-art .glassline { fill: none; stroke: rgba(255,255,255,.7); stroke-width: 2; } .jar-art .lid { fill: rgba(255,255,255,.75); }
+.jar-btns { display: flex; gap: .3rem; flex-wrap: wrap; justify-content: center; }
+.vtools { position: sticky; top: .5rem; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .6rem .8rem; background: rgba(8,12,18,.88); }
+.sw { width: 2rem; height: 2rem; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); padding: 0; cursor: pointer; }
+.sw.on { outline: 2px solid #fff; outline-offset: 2px; }
+input.sw { -webkit-appearance: none; appearance: none; overflow: hidden; background: conic-gradient(#f66,#fd6,#6e9,#6cf,#b8f,#f66); }
+input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-swatch { opacity: 0; border: 0; }
+.swatches { display: flex; gap: .55rem; flex-wrap: wrap; }
+.vwrap { overflow: hidden; border-radius: var(--r-panel); }
+.vb { position: relative; container-type: inline-size; width: 100%; background: radial-gradient(60% 40% at 15% 0%, rgba(var(--rgb), .14), transparent 70%), radial-gradient(50% 35% at 90% 100%, rgba(var(--rgb), .1), transparent 70%); }
+.vitem { position: absolute; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.vitem.words { width: max-content; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.2; padding: .1em .15em; border-radius: .2em; }
+.vitem.pic img { display: block; width: 100%; border-radius: 1.6cqw; box-shadow: 0 1cqw 3cqw rgba(0,0,0,.45); pointer-events: none; }
+.vitem.pic.missing { min-height: 10cqw; background: rgba(255,255,255,.1); }
+.vitem.sel { outline: 2px dashed var(--ac); outline-offset: 4px; }
+.handle { position: absolute; right: -18px; bottom: -18px; width: 36px; height: 36px; border-radius: 50%; background: var(--ac); border: 9px solid transparent; background-clip: padding-box; touch-action: none; cursor: nwse-resize; }
+.vempty { position: absolute; left: 0; right: 0; top: 22vh; text-align: center; color: var(--mist); padding: 0 1rem; }
+.datapanel { display: flex; flex-direction: column; gap: .7rem; }
+@media (max-width: 760px) { .rail-foot { display: contents; } .rail-foot button { flex: 1; min-width: 0; } .rail button { font-size: .62rem; min-width: 0; } }
+</style>
+<script>
+(function () {
+  'use strict';
+  var WP = window.WP, A = WP.app, h = A.h, S = WP.store, D = WP.dates;
+  var SVG = 'http://www.w3.org/2000/svg';
+  function find(list, id) { return A.byId(list, id); }
+  function drop(list, id) { for (var i = list.length - 1; i >= 0; i--) if (list[i].id === id) list.splice(i, 1); }
+  function money(n) { return (n < 0 ? '\u2212' : '') + '\u20b9' + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function num(v) { var n = parseFloat(String(v).replace(/[,\u20b9\s]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : null; }
+  function btn(text, fn, cls) { return h('button.btn' + (cls || ''), { type: 'button', text: text, onclick: fn }); }
+
+  /* ---- one small window for every form; screen redraws never touch it ---- */
+  var dlg = document.createElement('dialog'); dlg.className = 'box'; document.body.appendChild(dlg);
+  function close() { if (dlg.open) dlg.close(); dlg.replaceChildren(); }
+  function box(title) {
+    var body = h('div.box-body'), foot = h('div.box-foot'), err = h('p.help.warn');
+    dlg.replaceChildren(h('h2', { text: title }), body, err, foot);
+    if (!dlg.open) dlg.showModal();
+    return { body: body, foot: foot, err: err };
+  }
+  /* fields: {k, label, type: text|money|select|date|area, value, options} */
+  function form(title, fields, save, del, delText) {
+    var b = box(title), inputs = {};
+    fields.forEach(function (f) {
+      var el;
+      if (f.type === 'select') el = h('select.field', null, f.options.map(function (o) { return h('option', { value: o[0], text: o[1], selected: o[0] === f.value }); }));
+      else if (f.type === 'area') { el = h('textarea.field', { rows: 4, maxlength: 2000 }); el.value = f.value || ''; }
+      else { el = h('input.field', { type: f.type === 'date' ? 'date' : 'text', inputmode: f.type === 'money' ? 'decimal' : null, maxlength: 80 }); el.value = f.value == null ? '' : f.value; }
+      inputs[f.k] = el; b.body.appendChild(h('label.box-row', null, h('span', { text: f.label }), el));
+    });
+    function ok() {
+      var v = {}, i, f;
+      for (i = 0; i < fields.length; i++) {
+        f = fields[i]; v[f.k] = inputs[f.k].value.trim();
+        if (f.type === 'money') { v[f.k] = num(v[f.k] || '0'); if (v[f.k] == null) { b.err.textContent = 'Type a number for ' + f.label.toLowerCase() + '.'; return; } }
+        if (f.need && !v[f.k]) { b.err.textContent = 'Fill in ' + f.label.toLowerCase() + '.'; return; }
+      }
+      var e = save(v); if (e) b.err.textContent = e; else close();
+    }
+    if (del) b.foot.appendChild(btn(delText || 'Delete', function () { sure(delText || 'Delete', 'This cannot be undone.', del); }, '.ghost.danger'));
+    b.foot.append(h('span.grow'), btn('Cancel', close), btn('Save', ok, '.solid'));
+    var first = dlg.querySelector('input, textarea'); if (first) first.focus();
+  }
+  function sure(title, text, yes, word) {
+    var b = box(title), typed = word ? h('input.field', { type: 'text', placeholder: 'Type ' + word, autocapitalize: 'characters' }) : null;
+    b.body.appendChild(h('p', { text: text })); if (typed) b.body.appendChild(typed);
+    b.foot.append(h('span.grow'), btn('Cancel', close), btn('Yes, delete', function () {
+      if (typed && typed.value.trim().toUpperCase() !== word) { b.err.textContent = 'Type ' + word + ' to confirm.'; return; }
+      close(); yes();
+    }, '.danger-solid'));
+  }
+
+  /* ================= Finance ================= */
+  function fin() { return S.get().finance; }
+  function net(accId) { return fin().tx.reduce(function (n, t) { return t.acc === accId ? n + (t.type === 'in' ? t.amount : -t.amount) : n; }, 0); }
+  function balance(a) { return Math.round((a.open + net(a.id)) * 100) / 100; }
+  function saved(j) { return Math.round(j.log.reduce(function (n, e) { return n + e.amount; }, 0) * 100) / 100; }
+  function edit(fn) { S.change(function (s) { fn(s.finance); }); }
+
+  function sectionForm(sec) {
+    form(sec ? 'Section' : 'New section', [{ k: 'name', label: 'Title', value: sec && sec.name, need: 1 }], function (v) {
+      edit(function (f) { if (sec) find(f.sections, sec.id).name = v.name; else f.sections.push({ id: S.uid(), name: v.name }); });
+    }, sec && function () {
+      edit(function (f) { var gone = f.accounts.filter(function (a) { return a.sec === sec.id; }).map(function (a) { return a.id; }); f.tx = f.tx.filter(function (t) { return gone.indexOf(t.acc) < 0; }); f.accounts = f.accounts.filter(function (a) { return a.sec !== sec.id; }); drop(f.sections, sec.id); });
+    }, 'Delete section and its accounts');
+  }
+  function accountForm(sec, a) {
+    form(a ? 'Bank account' : 'New account', [
+      { k: 'name', label: 'Name (nickname, last 4 digits)', value: a && a.name, need: 1 },
+      { k: 'bal', label: 'Balance now (\u20b9)', type: 'money', value: a ? balance(a) : '' },
+      { k: 'sec', label: 'Section', type: 'select', value: a ? a.sec : sec, options: fin().sections.map(function (s) { return [s.id, s.name]; }) }
+    ], function (v) {
+      if (/\d[\d\s-]{7,}\d/.test(v.name)) return 'Keep only the last 4 digits, not the full account number.';
+      var open = Math.round((v.bal - (a ? net(a.id) : 0)) * 100) / 100;
+      edit(function (f) { if (a) { var x = find(f.accounts, a.id); x.name = v.name; x.sec = v.sec; x.open = open; } else f.accounts.push({ id: S.uid(), sec: v.sec, name: v.name, open: open }); });
+    }, a && function () { edit(function (f) { f.tx = f.tx.filter(function (t) { return t.acc !== a.id; }); drop(f.accounts, a.id); }); }, 'Delete account and its entries');
+  }
+  function entryForm(t, type) {
+    var accs = fin().accounts;
+    if (!accs.length) { A.toast('Add a bank account first.'); return; }
+    var kind = t ? t.type : type;
+    form(kind === 'in' ? 'Income' : 'Spending', [
+      { k: 'amount', label: 'Amount (\u20b9)', type: 'money', value: t ? t.amount : '' },
+      { k: 'note', label: kind === 'in' ? 'Where it came from' : 'Where it was spent', value: t && t.note, need: 1 },
+      { k: 'acc', label: 'Bank account', type: 'select', value: t ? t.acc : accs[0].id, options: accs.map(function (a) { return [a.id, a.name]; }) },
+      { k: 'date', label: 'Date', type: 'date', value: t ? t.date : A.today() }
+    ], function (v) {
+      if (!(v.amount > 0)) return 'Type an amount above 0.';
+      var rec = { type: kind, amount: v.amount, note: v.note, acc: v.acc, date: v.date || A.today() };
+      edit(function (f) { if (t) Object.assign(find(f.tx, t.id), rec); else { rec.id = S.uid(); f.tx.push(rec); } });
+    }, t && function () { edit(function (f) { drop(f.tx, t.id); }); });
+  }
+  function jarForm(j) {
+    form(j ? 'Savings jar' : 'New savings jar', [
+      { k: 'name', label: 'What you are saving for', value: j && j.name, need: 1 },
+      { k: 'target', label: 'Price (\u20b9)', type: 'money', value: j ? j.target : '' }
+    ], function (v) {
+      if (!(v.target > 0)) return 'Type a price above 0.';
+      edit(function (f) { if (j) Object.assign(find(f.jars, j.id), v); else f.jars.push({ id: S.uid(), name: v.name, target: v.target, log: [] }); });
+    }, j && function () { edit(function (f) { drop(f.jars, j.id); }); });
+  }
+  function moneyForm(j, sign, e) {
+    form(sign > 0 ? 'Add money to ' + j.name : 'Take money out of ' + j.name, [
+      { k: 'amount', label: 'Amount (\u20b9)', type: 'money', value: e ? Math.abs(e.amount) : '' },
+      { k: 'date', label: 'Date', type: 'date', value: e ? e.date : A.today() }
+    ], function (v) {
+      if (!(v.amount > 0)) return 'Type an amount above 0.';
+      edit(function (f) { var x = find(f.jars, j.id); if (e) Object.assign(find(x.log, e.id), { amount: sign * v.amount, date: v.date }); else x.log.push({ id: S.uid(), amount: sign * v.amount, date: v.date }); });
+    }, e && function () { edit(function (f) { drop(find(f.jars, j.id).log, e.id); }); });
+  }
+  function history(j) {
+    var b = box(j.name + ' \u00b7 history');
+    b.body.appendChild(j.log.length ? h('div.rows', null, j.log.slice().reverse().map(function (e) {
+      return h('button.frow', { type: 'button', onclick: function () { moneyForm(j, e.amount < 0 ? -1 : 1, e); } }, h('span', { text: D.label(e.date, A.today()) }), h('b', { text: money(e.amount) }));
+    })) : h('p', { text: 'Nothing added yet.' }));
+    b.foot.append(h('span.grow'), btn('Close', close));
+  }
+  function jarArt(frac) {
+    var s = document.createElementNS(SVG, 'svg'); s.setAttribute('viewBox', '0 0 80 100'); s.setAttribute('class', 'jar-art');
+    var y = 94 - 72 * Math.min(1, Math.max(0, frac));
+    var id = 'jc' + Math.random().toString(36).slice(2, 7), shape = 'M18 18h44v6c8 4 12 10 12 18v44c0 7-5 11-12 11H18c-7 0-12-4-12-11V42c0-8 4-14 12-18z';
+    s.innerHTML = '<clipPath id="' + id + '"><path d="' + shape + '"/></clipPath><rect class="fill" clip-path="url(#' + id + ')" x="0" y="' + y + '" width="80" height="' + (100 - y) + '"/><path class="glassline" d="' + shape + '"/><rect class="lid" x="15" y="7" width="50" height="11" rx="3"/>';
+    return s;
+  }
+  A.views.finance = {
+    render: function (root) {
+      var f = fin(), month = A.today().slice(0, 7), inc = 0, out = 0;
+      f.tx.forEach(function (t) { if (t.date.slice(0, 7) === month) { if (t.type === 'in') inc += t.amount; else out += t.amount; } });
+      var total = f.accounts.reduce(function (n, a) { return n + balance(a); }, 0);
+      var names = {}; f.accounts.forEach(function (a) { names[a.id] = a.name; });
+      var stat = function (label, v) { return h('div.glass.panel.stat', null, h('span', { text: label }), h('b', { text: money(Math.round(v * 100) / 100) })); };
+      var left = h('div.fcol', null,
+        h('div.fhead', null, h('h2', { text: 'Accounts' }), btn('+ Section', function () { sectionForm(); }, '.small')),
+        f.sections.length ? f.sections.map(function (sec) {
+          var list = f.accounts.filter(function (a) { return a.sec === sec.id; });
+          return h('section.glass.panel', null,
+            h('div.fhead', null, h('button.title-btn', { type: 'button', text: sec.name, onclick: function () { sectionForm(sec); } }), h('b', { text: money(list.reduce(function (n, a) { return n + balance(a); }, 0)) })),
+            list.map(function (a) { return h('button.frow', { type: 'button', onclick: function () { accountForm(sec.id, a); } }, h('span', { text: a.name }), h('b', { text: money(balance(a)) })); }),
+            btn('+ Account', function () { accountForm(sec.id); }, '.small.ghost'));
+        }) : h('p.empty', { text: 'Add a section, such as Savings banks, then add your accounts inside it.' }));
+      var right = h('div.fcol', null,
+        h('div.fhead', null, h('h2', { text: 'Savings jars' }), btn('+ Jar', function () { jarForm(); }, '.small')),
+        f.jars.length ? h('div.jars', null, f.jars.map(function (j) {
+          var got = saved(j), frac = got / j.target;
+          return h('section.glass.panel.jar', null,
+            h('button.title-btn', { type: 'button', text: j.name, onclick: function () { jarForm(j); } }),
+            jarArt(frac),
+            h('b', { text: money(got) + ' of ' + money(j.target) }),
+            h('span.dim', { text: frac >= 1 ? 'Goal reached \ud83c\udf89' : Math.max(0, Math.floor(frac * 100)) + '% \u00b7 ' + money(j.target - got) + ' to go' }),
+            h('div.jar-btns', null, btn('+ Add', function () { moneyForm(j, 1); }, '.small.lit'), btn('\u2212', function () { moneyForm(j, -1); }, '.small'), btn('History', function () { history(j); }, '.small')));
+        })) : h('p.empty', { text: 'Add a jar for something you want to buy, such as a cleaning robot.' }),
+        h('div.fhead', null, h('h2', { text: 'Income and spending' }), h('span.grow'), btn('+ Income', function () { entryForm(null, 'in'); }, '.small'), btn('+ Spending', function () { entryForm(null, 'out'); }, '.small')),
+        h('section.glass.panel', null, f.tx.length ? f.tx.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).map(function (t) {
+          return h('button.frow', { type: 'button', onclick: function () { entryForm(t); } },
+            h('span', null, t.note, h('small', { text: D.label(t.date, A.today()) + ' \u00b7 ' + (names[t.acc] || '') })),
+            h('b.' + t.type, { text: (t.type === 'in' ? '+' : '\u2212') + money(t.amount) }));
+        }) : h('p.empty', { text: 'No entries yet.' })));
+      root.replaceChildren(h('div.pageview.finview', null,
+        h('div.bar', null, h('h1.title', { text: 'Finance' })),
+        h('div.stats3', null, stat('Total balance', total), stat('Income this month', inc), stat('Spent this month', out)),
+        h('div.fcols', null, left, right)));
+    }
+  };
+
+  /* ================= Pictures (kept on the device, copied to the cloud by sync) ================= */
+  var dbp = null, mem = {};
+  function idb() {
+    return dbp || (dbp = new Promise(function (ok, no) { var r = indexedDB.open('plannerImages', 1); r.onupgradeneeded = function () { r.result.createObjectStore('img'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; }));
+  }
+  function store(mode, fn) { return idb().then(function (db) { return new Promise(function (ok, no) { var t = db.transaction('img', mode), r = fn(t.objectStore('img')); t.oncomplete = function () { ok(r.result); }; t.onerror = function () { no(t.error); }; }); }); }
+  function pending() { try { return JSON.parse(localStorage.getItem('planner.pendingImages')) || []; } catch (e) { return []; } }
+  var images = WP.images = {
+    pending: pending,
+    done: function (id) { localStorage.setItem('planner.pendingImages', JSON.stringify(pending().filter(function (x) { return x !== id; }))); },
+    save: function (id, data) { mem[id] = data; return store('readwrite', function (o) { return o.put(data, id); }); },
+    get: function (id) {
+      if (mem[id]) return Promise.resolve(mem[id]);
+      return store('readonly', function (o) { return o.get(id); }).then(function (d) {
+        if (d) return (mem[id] = d);
+        return WP.cloud ? WP.cloud.image(id).then(function (c) { if (c) images.save(id, c); return c; }) : null;
+      });
+    },
+    add: function (data) {
+      var id = S.uid();
+      return images.save(id, data).then(function () { localStorage.setItem('planner.pendingImages', JSON.stringify(pending().concat(id))); return id; });
+    }
+  };
+  function shrink(file) {
+    return createImageBitmap(file).then(function (bm) {
+      var max = 1200, q = 0.85, out, k, c = document.createElement('canvas');
+      do {
+        k = Math.min(1, max / Math.max(bm.width, bm.height)); c.width = Math.max(1, Math.round(bm.width * k)); c.height = Math.max(1, Math.round(bm.height * k));
+        c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height); out = c.toDataURL('image/webp', q); max *= 0.8; q -= 0.05;
+      } while (out.length > 600000);
+      return out;
+    });
+  }
+
+  /* ================= Vision board. Positions are in thousandths of the board width, so it looks the same on every screen. ================= */
+  var sel = null, dragging = false, boardRoot = null;
+  function items() { return S.get().board; }
+  function change(id, fn) { S.change(function (s) { var x = find(s.board, id); if (x) fn(x); }); }
+  function topZ() { return items().reduce(function (m, x) { return Math.max(m, x.z); }, 0) + 1; }
+  function spot() { var m = document.getElementById('main'), b = boardRoot && boardRoot.querySelector('.vb'); if (!b) return 80; return Math.max(40, Math.round((m.getBoundingClientRect().top + 160 - b.getBoundingClientRect().top) / b.clientWidth * 1000)); }
+  function textForm(it) {
+    form(it ? 'Edit text' : 'New text', [{ k: 'text', label: 'Words', type: 'area', value: it && it.text, need: 1 }], function (v) {
+      if (it) change(it.id, function (x) { x.text = v.text; });
+      else { var n = { id: S.uid(), type: 'text', x: 250, y: spot(), size: 48, color: '#ffffff', bold: false, text: v.text, z: topZ() }; sel = n.id; S.change(function (s) { s.board.push(n); }); }
+    });
+  }
+  function addPhoto() {
+    var inp = h('input', { type: 'file', accept: 'image/*', multiple: true });
+    inp.addEventListener('change', function () {
+      var y = spot();
+      Array.prototype.slice.call(inp.files).reduce(function (p, file, i) {
+        return p.then(function () { return shrink(file); }).then(images.add).then(function (img) {
+          var n = { id: S.uid(), type: 'img', x: 200 + i * 40, y: y + i * 40, size: 360, img: img, z: topZ() }; sel = n.id; S.change(function (s) { s.board.push(n); });
+        });
+      }, Promise.resolve()).catch(function () { A.toast('That picture could not be added.'); });
+    });
+    inp.click();
+  }
+  function place(el, it) {
+    el.style.left = (it.x / 10) + 'cqw'; el.style.top = (it.y / 10) + 'cqw'; el.style.zIndex = it.z;
+    if (it.type === 'img') el.style.width = (it.size / 10) + 'cqw';
+    else { el.style.fontSize = (it.size / 10) + 'cqw'; el.style.color = it.color; el.style.fontWeight = it.bold ? 700 : 300; el.style.maxWidth = ((1000 - it.x) / 10) + 'cqw'; }
+  }
+  function grab(e, el, it, resizing) {
+    e.preventDefault(); e.stopPropagation();
+    var board = el.parentNode, u = board.clientWidth / 1000, sx = e.clientX, sy = e.clientY, start = { x: it.x, y: it.y, size: it.size }, now = Object.assign({}, it), moved = false;
+    dragging = true; el.setPointerCapture(e.pointerId);
+    function move(ev) {
+      var dx = (ev.clientX - sx) / u, dy = (ev.clientY - sy) / u;
+      if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 6) moved = true;
+      if (!moved) return;
+      if (resizing) now.size = Math.round(Math.max(it.type === 'img' ? 60 : 14, Math.min(it.type === 'img' ? 1000 : 220, start.size + (it.type === 'img' ? dx : dy))));
+      else { now.x = Math.round(Math.max(0, Math.min(940, start.x + dx))); now.y = Math.round(Math.max(0, Math.min(6000, start.y + dy))); }
+      place(el, now);
+    }
+    function up() {
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      dragging = false; sel = it.id;
+      if (moved) change(it.id, function (x) { x.x = now.x; x.y = now.y; x.size = now.size; x.z = topZ(); }); else A.render();
+    }
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  }
+  function tools(it) {
+    var bar = h('div.vtools.glass', null, btn('+ Text', function () { textForm(); }, '.small.lit'), btn('+ Photo', addPhoto, '.small.lit'));
+    if (!it) { bar.appendChild(h('span.dim', { text: 'Tap something on the board to change it. Drag to move it.' })); return bar; }
+    var step = it.type === 'img' ? 50 : 6;
+    var resize = function (d) { change(it.id, function (x) { x.size = Math.max(x.type === 'img' ? 60 : 14, Math.min(x.type === 'img' ? 1000 : 220, x.size + d)); }); };
+    if (it.type === 'text') {
+      var accent = S.get().profile.accent;
+      ['#ffffff', accent, '#bfe9ff', '#ffd98a', '#ffb3c1', '#cdb8ff'].forEach(function (c) { bar.appendChild(h('button.sw', { type: 'button', 'aria-label': 'Colour ' + c, style: 'background:' + c, onclick: function () { change(it.id, function (x) { x.color = c; }); } })); });
+      var pick = h('input.sw', { type: 'color', value: it.color, 'aria-label': 'Any colour' }); pick.addEventListener('change', function () { change(it.id, function (x) { x.color = pick.value; }); }); bar.appendChild(pick);
+      var b = btn('B', function () { change(it.id, function (x) { x.bold = !x.bold; }); }, '.small'); b.style.fontWeight = 700; b.setAttribute('aria-pressed', String(it.bold)); bar.appendChild(b);
+      bar.appendChild(btn('Edit', function () { textForm(it); }, '.small'));
+    }
+    bar.append(btn('Size \u2212', function () { resize(-step); }, '.small'), btn('Size +', function () { resize(step); }, '.small'),
+      btn('To front', function () { change(it.id, function (x) { x.z = topZ(); }); }, '.small'),
+      btn('Delete', function () { sure('Delete this', 'Remove it from your board?', function () { sel = null; S.change(function (s) { drop(s.board, it.id); }); }); }, '.small.danger'),
+      btn('Done', function () { sel = null; A.render(); }, '.small'));
+    return bar;
+  }
+  A.views.board = {
+    render: function (root) {
+      if (dragging) return;
+      var list = items(), it = sel && find(list, sel), bottom = list.reduce(function (m, x) { return Math.max(m, x.y + (x.type === 'img' ? x.size * 1.4 : x.size * 3)); }, 0);
+      var board = h('div.vb');
+      board.style.height = 'max(70vh, ' + ((bottom + 200) / 10) + 'cqw)';
+      list.forEach(function (x) {
+        var el = h('div.vitem' + (x.type === 'img' ? '.pic' : '.words') + (it && it.id === x.id ? '.sel' : ''));
+        if (x.type === 'img') {
+          var img = h('img', { alt: '', draggable: 'false' }); el.appendChild(img);
+          if (mem[x.img]) img.src = mem[x.img]; else images.get(x.img).then(function (d) { if (d) img.src = d; else el.classList.add('missing'); }).catch(function () { el.classList.add('missing'); });
+        } else el.appendChild(document.createTextNode(x.text));
+        place(el, x);
+        el.addEventListener('pointerdown', function (e) { grab(e, el, x, false); });
+        if (x.type === 'text') el.addEventListener('dblclick', function () { textForm(x); });
+        if (it && it.id === x.id) { var hd = h('i.handle'); hd.addEventListener('pointerdown', function (e) { grab(e, el, x, true); }); el.appendChild(hd); }
+        board.appendChild(el);
+      });
+      if (!list.length) board.appendChild(h('p.vempty', { text: 'Your 2027, on one page. Add a few words or a photo.' }));
+      board.addEventListener('click', function (e) { if (e.target === board && sel) { sel = null; A.render(); } });
+      boardRoot = h('div.pageview.boardview', null, h('div.bar', null, h('h1.title', { text: 'Vision 2027' })), tools(it), h('div.vwrap.glass', null, board));
+      root.replaceChildren(boardRoot);
+    }
+  };
+
+  /* ================= Accent colour ================= */
+  function rgb(hex) { return [1, 3, 5].map(function (i) { return parseInt(hex.slice(i, i + 2), 16); }); }
+  function mix(hex, to, k) { var a = rgb(hex), b = rgb(to); return '#' + a.map(function (v, i) { return ('0' + Math.round(v + (b[i] - v) * k).toString(16)).slice(-2); }).join(''); }
+  function hsl(hex) { var c = rgb(hex).map(function (v) { return v / 255; }), M = Math.max.apply(null, c), m = Math.min.apply(null, c), d = M - m, hue = 0; if (d) hue = M === c[0] ? ((c[1] - c[2]) / d + 6) % 6 : M === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4; return { h: hue * 60, s: M ? d / M : 0 }; }
+  var DEFAULT = '#63efb0', shown = DEFAULT;
+  function paint() {
+    var a = S.get().profile.accent; if (a === shown) return;
+    shown = a;
+    var st = document.documentElement.style, own = a === DEFAULT, c = hsl(a);
+    var vals = own ? null : { '--ac': a, '--rgb': rgb(a).join(', '), '--w0': mix(a, '#ffffff', 0.7), '--w1': a, '--w2': mix(a, '#000000', 0.55), '--hue': Math.round(c.h - 151) + 'deg', '--psat': c.s < 0.2 ? '0.15' : '1' };
+    ['--ac', '--rgb', '--w0', '--w1', '--w2', '--hue', '--psat'].forEach(function (k) { if (own) st.removeProperty(k); else st.setProperty(k, vals[k]); });
+    if (WP.retone) WP.retone();
+  }
+  function setAccent(c) { S.change(function (s) { s.profile.accent = c; }); paint(); A.render(); }
+  WP.accentRow = function () {
+    var a = S.get().profile.accent, pick = h('input.sw', { type: 'color', value: a, 'aria-label': 'Choose any colour' });
+    pick.addEventListener('change', function () { setAccent(pick.value); });
+    return h('div.swatches', null, [DEFAULT, '#5ab8ff', '#b79cff', '#ff8fb1', '#ffb45c', '#ffe066'].map(function (c) {
+      return h('button.sw' + (c === a ? '.on' : ''), { type: 'button', 'aria-label': 'Accent ' + c, style: 'background:' + c, onclick: function () { setAccent(c); } });
+    }), pick);
+  };
+
+  /* ================= Backup, restore, delete ================= */
+  function snapshotFile() {
+    var data = JSON.parse(S.exportText()), ids = data.data.board.filter(function (x) { return x.img; }).map(function (x) { return x.img; });
+    data.images = {};
+    return Promise.all(ids.map(function (id) { return images.get(id).then(function (d) { if (d) data.images[id] = d; }); })).then(function () { return JSON.stringify(data); });
+  }
+  function toFile() { return snapshotFile().then(function (t) { A.download('planner-backup-' + A.today() + '.json', t, 'application/json'); A.toast('Backup file downloaded'); }); }
+  function backupNow() {
+    if (WP.cloud && WP.cloud.signedIn()) WP.cloud.backup('manual').then(function () { A.toast('Backed up to the cloud'); }, function (e) { console.error(e); A.toast('Cloud backup failed. Saving a file instead.'); toFile(); });
+    else toFile();
+  }
+  function load(data, pictures) {
+    Object.keys(pictures || {}).forEach(function (id) { images.save(id, pictures[id]); });
+    S.restore(data); paint(); A.toast('Backup restored');
+  }
+  function restore() {
+    var b = box('Restore a backup'), list = h('div.rows', null, h('p.dim', { text: 'Looking for backups\u2026' }));
+    b.body.append(h('p', { text: 'Restoring replaces what is in the app now, on all your devices.' }), list);
+    b.foot.append(btn('From a file', function () {
+      close(); A.pickFile('.json,application/json', function (text) {
+        try { var d = JSON.parse(text); if (!(d && d.app === 'ambitious-planner' && d.data)) throw 0; sure2('Replace everything with this file?', function () { load(d.data, d.images); }); }
+        catch (e) { A.toast('That file is not a planner backup.'); }
+      });
+    }, '.ghost'), btn('Save a file', function () { close(); toFile(); }, '.ghost'), h('span.grow'), btn('Close', close));
+    if (!(WP.cloud && WP.cloud.signedIn())) { list.replaceChildren(h('p.dim', { text: 'Sign in with Google to see cloud backups.' })); return; }
+    WP.cloud.list().then(function (all) {
+      if (!all.length) { list.replaceChildren(h('p.dim', { text: 'No cloud backups yet.' })); return; }
+      list.replaceChildren.apply(list, all.map(function (x) {
+        var kind = x.id.indexOf('day-') === 0 ? 'Daily' : x.id.indexOf('before-') === 0 ? 'Before delete' : 'Saved by you';
+        return h('button.frow', { type: 'button', onclick: function () { sure2('Go back to the backup from ' + new Date(x.at).toLocaleString() + '?', function () { load(JSON.parse(x.json)); }); } }, h('span', { text: new Date(x.at).toLocaleString() }), h('small', { text: kind }));
+      }));
+    }, function (e) { console.error(e); list.replaceChildren(h('p.warn', { text: 'Could not read backups. Check your internet and the new Firestore rules.' })); });
+  }
+  function sure2(text, yes) { var b = box('Restore'); b.body.appendChild(h('p', { text: text })); b.foot.append(h('span.grow'), btn('Cancel', close), btn('Yes, restore', function () { close(); yes(); }, '.solid')); }
+
+  function wipe(kind) {
+    var go = function () { S.wipe(kind); A.forget(); A.toast(kind === 'all' ? 'All data deleted' : 'Deleted'); };
+    if (WP.cloud && WP.cloud.signedIn()) WP.cloud.backup('before').then(go, function () { A.toast('Could not back up first, so nothing was deleted. Check your internet.'); });
+    else snapshotFile().then(function (t) { A.download('planner-before-delete-' + A.today() + '.json', t, 'application/json'); go(); });
+  }
+  function ask(kind, what) {
+    var all = kind === 'all';
+    sure(all ? 'Delete all data' : 'Delete all ' + what, (all ? 'Everything, including finance and the vision board, is deleted on all your devices.' : 'All ' + what + ' are deleted on all your devices.') + ' A backup is saved first.', function () { wipe(kind); }, all ? 'DELETE' : null);
+  }
+  WP.dataPanel = function () {
+    return h('div.datapanel', null,
+      h('h3', { text: 'Back up' }),
+      h('p.help', { text: 'When signed in, a backup is saved to the cloud the first time you open the app each day.' }),
+      h('div.data-actions', null, btn('Back up now', backupNow, '.solid'), btn('Restore', restore)),
+      h('h3', { text: 'Delete' }),
+      h('div.data-actions', null, btn('Delete all data', function () { ask('all'); }, '.danger-solid'),
+        [['goals', 'goals'], ['habits', 'habits'], ['workout', 'workouts'], ['journal', 'journal entries']].map(function (k) { return btn('Delete ' + (k[0] === 'journal' ? 'journal' : k[1]), function () { ask(k[0], k[1]); }, '.small.danger'); })));
+  };
+
+  S.on(paint);
+  paint();
+})();
 </script>
 <script>WP.app.start();</script>
 <style>
