@@ -3188,7 +3188,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     return {
       v: VERSION,
       profile: { name: '', setup: false, unit: d.unit, target: d.unit === 'oz' ? 64 * WP.parse.OZ : 2000, weekStart: d.weekStart, clock: d.clock, reminders: false, sound: false, accent: '#63efb0', glass: { oz: 8, ml: 250 }, sizes: { oz: [4, 16, 24], ml: [125, 500, 750] }, lengths: [25, 50, 90], weekView: 'week', weight: d.unit === 'oz' ? 'lb' : 'kg', dist: d.unit === 'oz' ? 'mi' : 'km' },
-      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, workout: WP.train.blank(), finance: { sections: [], accounts: [], tx: [], jars: [] }, board: [], wiped: {}
+      items: [], water: {}, habits: [], goals: [], focus: { sessions: [], active: null }, journal: {}, workout: WP.train.blank(), finance: { sections: [], accounts: [], tx: [], jars: [] }, media: [], board: [], wiped: {}
     };
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
@@ -3227,6 +3227,8 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     if (p.weight === 'lb' || p.weight === 'kg') b.profile.weight = p.weight;
     if (p.dist === 'mi' || p.dist === 'km') b.profile.dist = p.dist;
     b.profile.reminders = !!p.reminders; b.profile.sound = !!p.sound;
+    b.profile.mute = p.mute === true; b.profile.clicks = p.clicks !== false; b.profile.bgs = arr(p.bgs).map(String).slice(0, 30);
+    b.profile.bgMinutes = [0, 1, 5, 15, 60].indexOf(+p.bgMinutes) >= 0 ? +p.bgMinutes : 0; b.profile.bgStyle = ['fade', 'slide', 'zoom'].indexOf(p.bgStyle) >= 0 ? p.bgStyle : 'fade';
     b.items = arr(d.items).filter(function (x) { return x && typeof x.title === 'string' && x.id; }).map(function (x) {
       var it = { id: String(x.id), title: str(x.title, 500), date: D.isDateStr(x.date) ? x.date : null, time: mins(x.time), dur: x.dur > 0 && x.dur <= 1440 ? Math.round(x.dur) : null, done: !!x.done };
       if (x.doneAt) it.doneAt = D.isDateStr(x.doneAt) ? x.doneAt : null;
@@ -3271,6 +3273,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     b.finance.accounts = rows(fn.accounts).map(function (x) { return { id: String(x.id), sec: String(x.sec), name: str(x.name, 80), open: amt(x.open) }; });
     b.finance.tx = rows(fn.tx).map(function (x) { return { id: String(x.id), acc: String(x.acc), type: x.type === 'in' ? 'in' : 'out', amount: amt(x.amount), note: str(x.note, 80), date: D.isDateStr(x.date) ? x.date : D.fromDate(new Date()) }; });
     b.finance.jars = rows(fn.jars).map(function (x) { return { id: String(x.id), name: str(x.name, 80), note: str(x.note, 200), target: amt(x.target) || 1, log: rows(x.log).map(function (e) { return { id: String(e.id), amount: amt(e.amount), date: D.isDateStr(e.date) ? e.date : D.fromDate(new Date()) }; }) }; });
+    b.media = rows(d.media).map(function (x) { return { id: String(x.id), kind: ['anime', 'manga', 'book', 'video'].indexOf(x.kind) >= 0 ? x.kind : 'anime', title: str(x.title, 120), status: ['now', 'later', 'done'].indexOf(x.status) >= 0 ? x.status : 'now', pos: Math.max(0, Math.floor(amt(x.pos))), link: str(x.link, 500), at: amt(x.at) }; });
     b.board = rows(d.board).map(function (x) {
       var o = { id: String(x.id), type: x.type === 'img' ? 'img' : 'text', x: amt(x.x), y: amt(x.y), size: amt(x.size) || 48, z: amt(x.z) };
       if (o.type === 'img') o.img = String(x.img); else { o.text = str(x.text, 2000); o.color = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ffffff'; o.bold = !!x.bold; }
@@ -3838,7 +3841,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['journal', 'Journal']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['media', 'Read/Watch'], ['journal', 'Journal']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: S.get().profile.lengths[1], focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -3941,6 +3944,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     finance: 'M4 7h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 7l11-3v3 M16 13h1',
     board: 'M4 5h16v14H4z M8 14l3-3 3 3 2-2 4 4 M8.5 8.5h.01',
     focus: 'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M12 10.5V14 M9.5 3.5h5 M12 3.5V7',
+    media: 'M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z',
     journal: 'M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5z M6 18.5A1.5 1.5 0 0 1 7.5 17H18 M9.5 8h5 M9.5 11h3.5',
     settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4',
     plus: 'M12 5v14 M5 12h14', x: 'M6 6l12 12 M18 6L6 18', left: 'M14.5 6l-6 6 6 6', right: 'M9.5 6l6 6-6 6',
@@ -4616,7 +4620,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) { }
   }
   function chime() {
-    if (!profile().sound || !audio) return;
+    if (!profile().sound || !audio || profile().mute) return;
     try {
       var t = audio.currentTime;
       [[523.25, 0], [783.99, 0.3]].forEach(function (n) {
@@ -5919,9 +5923,42 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
       w.sessions = w.sessions.filter(function (q) { return q.sets.length || (q.date !== a && q.date !== b); });
     }, 'Swapped ' + D.DAY_NAMES[D.dow(a)] + ' and ' + D.DAY_NAMES[D.dow(b)]);
   }
+  /* ---- presets: saved workouts you put on a day with one tap ---- */
+  function presetDays(w) { var s = S.get(), ws = s.profile.weekStart, from = ui.wo.week || D.startOfWeek(dayOf(), ws), out = [], i; for (i = 0; i < 7; i++) out.push(D.addDays(from, i)); return out; }
+  function savePreset(d) {
+    var w = W(), x = liveOn(w, d), p = T.planOn(w, d), items = itemsOn(w, d), name = x && x.name ? x.name : p && p !== 'rest' ? p.name : 'Workout ' + (w.plans.length + 1);
+    if (!items.length) { A.toast('Nothing on this day to save yet.'); return; }
+    act(function (s) { s.workout.plans.push({ id: S.uid(), name: name.slice(0, 80), items: items.map(function (i) { return { ex: i.ex, sets: i.sets }; }) }); }, 'Saved as a preset: ' + short(name, 30));
+  }
+  function applyPreset(id, d) {
+    var w = W(), p = A.byId(w.plans, id); if (!p) return;
+    act(function (s) { var y = s.workout; y.dates[d] = id; y.sessions = y.sessions.filter(function (q) { return q.sets.length || q.date !== d; }); }, p.name + ' on ' + D.label(d, A.today(), { long: true }));
+  }
+  function deletePreset(id) {
+    var w = W(), p = A.byId(w.plans, id); if (!p) return;
+    act(function (s) { var y = s.workout; y.plans = y.plans.filter(function (q) { return q.id !== id; }); Object.keys(y.dates).forEach(function (k) { if (y.dates[k] === id) delete y.dates[k]; }); Object.keys(y.week).forEach(function (k) { if (y.week[k] === id) delete y.week[k]; }); }, 'Deleted ' + short(p.name, 30));
+  }
+  function presetsPart(w) {
+    var t = A.today(), d = dayOf(), days = presetDays(w), canSave = itemsOn(w, d).length > 0;
+    var list = w.plans.slice().sort(function (a, b) { return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+    return h('div.presets', { key: 'pre' },
+      h('div.presets-head', null, h('p.help', { text: list.length ? 'Tap a day to put a preset on it.' : 'Save a workout as a preset, then tap the days you want it on.' }),
+        canSave ? h('button.btn.small', { type: 'button', text: 'Save ' + (d === t ? 'today' : 'this day') + ' as a preset', onclick: function () { savePreset(d); } }) : null),
+      list.length ? h('ul.list.scroll', { key: 'pl' }, list.map(function (p) {
+        return h('li.preset-row', { key: p.id },
+          h('div.preset-top', null, h('b', { text: p.name, dir: 'auto' }), h('span.dim', { text: many(T.setsIn(p.items), 'set') }), h('span.grow'),
+            h('button.btn.small.ghost', { type: 'button', text: 'Delete', onclick: function () { deletePreset(p.id); } })),
+          h('div.preset-days', null, days.map(function (x) {
+            var q = T.planOn(w, x), on = !!q && q !== 'rest' && q.id === p.id;
+            return h('button', { type: 'button', 'aria-pressed': String(on), 'aria-label': D.label(x, t, { long: true }), title: on ? 'On this day' : 'Put ' + p.name + ' on this day', onclick: function () { applyPreset(p.id, x); } }, h('small', { text: D.DAY_SHORT[D.dow(x)] }), h('b', { text: String(D.parts(x).d) }));
+          })));
+      })) : h('p.empty', { key: 'pe', text: 'No presets yet.' }));
+  }
   function recordPart(w) {
     var u = units(), side = ui.wo.side, b, past, body;
-    if (side === 'bests') {
+    if (side === 'presets') {
+      body = presetsPart(w);
+    } else if (side === 'bests') {
       b = T.bests(w);
       body = b.length ? h('ul.list.scroll', { key: 'b' }, b.map(function (x) {
         var e = T.ex(w, x.ex); return h('li', { key: x.ex + (x.cardio ? x.set.d : '') }, h('button.result', { type: 'button', 'data-fk': 'pb-' + x.set.id, title: 'See that workout', onclick: function () { goDay(x.date, x.ex); } }, h('span.item-title', { text: x.cardio ? T.num(T.distIn(x.set, u.dist)) + ' ' + u.dist + ' ' + e.name.toLowerCase() : e.name, dir: 'auto' }), h('b', { text: x.cardio ? T.time(x.set.sec) : T.setText(x.set, u) }), h('span.dim', { text: shortDay(x.date) })));
@@ -5931,7 +5968,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
       body = past.length ? h('ul.list.scroll', { key: 'h' }, past.slice(0, 200).map(function (s) { var v = T.volume(s.sets, u.unit); return h('li', { key: s.id }, h('button.result', { type: 'button', 'data-fk': 'wh-' + s.id, onclick: function () { goDay(s.date); } }, h('span.item-title', { text: s.name, dir: 'auto' }), h('b', { text: v ? T.num(v) + ' ' + u.unit : many(s.sets.length, 'set') }), h('span.dim', { text: shortDay(s.date) }))); }))
         : h('p.empty', { key: 'e2', text: 'Workouts you log are kept here.' });
     }
-    return h('section.panel.glass.lens.wkrec', { key: 'rec', 'aria-label': 'Bests and history' }, h('div.seg', { role: 'group', 'aria-label': 'Show' }, [['bests', 'Personal bests'], ['past', 'History']].map(function (o) { return h('button', { type: 'button', text: o[1], 'data-fk': 'wr-' + o[0], 'aria-pressed': String(side === o[0]), onclick: function () { ui.wo.side = o[0]; A.render(); } }); })), body);
+    return h('section.panel.glass.lens.wkrec', { key: 'rec', 'aria-label': 'Bests and history' }, h('div.seg', { role: 'group', 'aria-label': 'Show' }, [['bests', 'Personal bests'], ['past', 'History'], ['presets', 'Presets']].map(function (o) { return h('button', { type: 'button', text: o[1], 'data-fk': 'wr-' + o[0], 'aria-pressed': String(side === o[0]), onclick: function () { ui.wo.side = o[0]; A.render(); } }); })), body);
   }
   function bodyPart(w, d) {
     var r = ui.wo.range, lit = T.body(w, d, r), text = T.caption(w, d, r, units());
@@ -6818,6 +6855,71 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
     escape: function (target) { if (ui.journalQuery && target && target.getAttribute('data-fk') === 'j-search') { ui.journalQuery = ''; A.render(); } }
   };
 
+  /* ================= Background photos, click sounds ================= */
+  var bgIndex = 0, bgSince = Date.now(), bgFirst = '', clickAudio = null;
+  var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  function bgOrder() { return [null].concat(A.profile().bgs || []); }
+  function bgUrl(id) {
+    if (!id) {
+      if (!bgFirst) { var el = document.getElementById('photo'), m = /url\(["']?(.*?)["']?\)/.exec(getComputedStyle(el).backgroundImage); bgFirst = m ? m[1] : ''; }
+      return Promise.resolve(bgFirst);
+    }
+    return WP.images.get(id).then(function (d) { return d || ''; }, function () { return ''; });
+  }
+  function showPhoto(url) {
+    if (!url) return;
+    var el = document.getElementById('photo'), scene = document.querySelector('.scene'), style = A.profile().bgStyle || 'fade';
+    if (reduceMotion.matches) { el.style.backgroundImage = 'url("' + url + '")'; return; }
+    var layer = h('div.photo.on', { 'aria-hidden': 'true' });
+    layer.style.backgroundImage = 'url("' + url + '")'; layer.style.zIndex = '1';
+    scene.appendChild(layer);
+    var frames = style === 'slide' ? [{ transform: 'translateX(100%)' }, { transform: 'translateX(0)' }]
+      : style === 'zoom' ? [{ transform: 'scale(1.1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }]
+      : [{ opacity: 0 }, { opacity: 1 }];
+    var anim = layer.animate(frames, { duration: style === 'zoom' ? 1100 : 900, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'both' });
+    anim.onfinish = function () { el.style.backgroundImage = 'url("' + url + '")'; layer.remove(); };
+  }
+  function bgNext() {
+    var list = bgOrder(); if (list.length < 2) { A.toast('Add a photo first.'); return; }
+    bgIndex = (bgIndex + 1) % list.length; bgSince = Date.now();
+    bgUrl(list[bgIndex]).then(showPhoto);
+  }
+  setInterval(function () {
+    var m = A.profile().bgMinutes || 0;
+    if (m && !document.hidden && Date.now() - bgSince >= m * 60000) bgNext();
+  }, 15000);
+  function addPhotos() {
+    var input = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: function () {
+      var files = Array.prototype.slice.call(input.files || []).slice(0, 20); input.remove(); if (!files.length) return;
+      Promise.all(files.map(function (f) { return new Promise(function (ok, no) {
+        if (f.size > 12e6) { ok(null); return; }
+        var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = no; r.readAsDataURL(f);
+      }); })).then(function (datas) {
+        var ids = [];
+        datas.forEach(function (d) { if (d) { var id = S.uid(); ids.push(id); WP.images.save(id, d); } });
+        if (!ids.length) { A.toast('Those photos are too big. Use photos under 12 MB.'); return; }
+        A.change(function (s) { s.profile.bgs = (s.profile.bgs || []).concat(ids).slice(-30); });
+        A.toast(ids.length + (ids.length === 1 ? ' photo added' : ' photos added'));
+      }, function () { A.toast('Could not read those photos.'); });
+    } });
+    document.body.appendChild(input); input.click();
+  }
+  /* a soft tick on every button, switch and link. Silent when sounds are off or muted. */
+  function clickSound() {
+    var p = A.profile(); if (p.mute || p.clicks === false) return;
+    try {
+      clickAudio = clickAudio || new (window.AudioContext || window.webkitAudioContext)();
+      if (clickAudio.state === 'suspended') clickAudio.resume();
+      var t = clickAudio.currentTime, o = clickAudio.createOscillator(), g = clickAudio.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.03);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      o.connect(g); g.connect(clickAudio.destination); o.start(t); o.stop(t + 0.06);
+    } catch (e) { }
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (e.target && e.target.closest && e.target.closest('button, a, [role=button], .switch')) clickSound();
+  }, true);
+
   /* ================= Settings ================= */
   var confirmErase = false, pendingBackup = null, noteLine = '';
   function row(label, control, help) { return h('div.set-row', { 'data-type': 'input' }, h('div.set-label', null, h('span', { text: label }), help ? h('small', { text: help }) : null), control); }
@@ -6836,6 +6938,18 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
         if (perm === 'denied') { noteLine = 'Notifications are blocked for this page in your browser settings.'; A.render(); return; }
         Promise.resolve(Notification.requestPermission()).then(function (r) { noteLine = r === 'granted' ? '' : 'Notifications were not allowed, so reminders stay off.'; set(function (x) { x.reminders = r === 'granted'; }); });
       } }, h('i'), h('span', { text: 'Remind me when a planned time arrives' }));
+      var bgs = p.bgs || [];
+      var bgSection = h('section.panel.glass.lens', { 'aria-label': 'Background' }, h('h2', { text: 'Background' }),
+        row('Your photos', h('div.inline', null,
+          h('button.btn.small', { type: 'button', text: 'Add photos', onclick: addPhotos }),
+          h('button.btn.small.ghost', { type: 'button', text: 'Show next', onclick: function () { bgNext(); } }),
+          bgs.length ? h('button.btn.small.ghost', { type: 'button', text: 'Remove mine', onclick: function () { A.change(function (s) { s.profile.bgs = []; }); bgIndex = 0; A.render(); } }) : null),
+          bgs.length + (bgs.length === 1 ? ' photo added. ' : ' photos added. ') + 'The built-in photo is always first.'),
+        row('Change every', seg('Change every', [[0, 'Never'], [1, '1 min'], [5, '5 min'], [15, '15 min'], [60, '1 hour']], p.bgMinutes || 0, function (v) { set(function (x) { x.bgMinutes = v; }); }, 's-bgtime')),
+        row('How it changes', seg('How it changes', [['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zoom']], p.bgStyle || 'fade', function (v) { set(function (x) { x.bgStyle = v; }); }, 's-bgstyle')));
+      var soundSection = h('section.panel.glass.lens', { 'aria-label': 'Sounds' }, h('h2', { text: 'Sounds' }),
+        h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(!!p.mute), 'data-fk': 's-mute', onclick: function () { set(function (x) { x.mute = !x.mute; }); } }, h('i'), h('span', { text: 'Mute all sounds' })),
+        h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(p.clicks !== false), 'data-fk': 's-clicks', onclick: function () { set(function (x) { x.clicks = x.clicks === false; }); } }, h('i'), h('span', { text: 'Soft click on buttons' })));
       var data = {};
       data.calendar = h('div.data-actions', { key: 'cal' },
         h('button.btn', { type: 'button', text: 'Add events from a calendar file', 'data-fk': 's-ics-in', onclick: function () { A.pickFile('.ics,text/calendar', importCalendar); } }),
@@ -6858,6 +6972,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
             row('Daily target', h('div.inline', null, target, h('span.dim', { text: p.unit }))),
             row('Weights', seg('Weights', [['lb', 'Pounds'], ['kg', 'Kilos']], p.weight, function (v) { set(function (x) { x.weight = v; }); }, 's-weight')),
             row('Distance', seg('Distance', [['mi', 'Miles'], ['km', 'Kilometers']], p.dist, function (v) { set(function (x) { x.dist = v; }); }, 's-dist'))),
+          bgSection, soundSection,
           h('section.panel.glass.lens', { 'aria-label': 'Reminders' }, h('h2', { text: 'Reminders' }),
             remind,
             h('p.help', { text: canNotify ? 'Only works while this planner is open.' : 'This browser cannot show notifications.' }),
@@ -6937,6 +7052,33 @@ dialog.box::backdrop { background: rgba(0,0,0,.6); }
 .frow { display: flex; justify-content: space-between; align-items: center; gap: 1rem; width: 100%; text-align: left; padding: .65rem .2rem; border-bottom: 1px solid var(--hair); flex: none; }
 .frow span { min-width: 0; overflow-wrap: anywhere; } .frow small { display: block; color: var(--dim); }
 .frow b { font-weight: 500; white-space: nowrap; } .frow b.in { color: var(--ac); } .frow b.out { color: var(--warn); }
+.mediaview .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .9rem; margin-top: .9rem; }
+.mediaview .seg { margin-top: .6rem; flex-wrap: wrap; }
+.mcard { padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .35rem; transition: transform .18s var(--ease-out), box-shadow .18s ease; animation: media-in .35s var(--ease-out) both; }
+.mcard:hover { transform: translateY(-2px); }
+.mcard h3 { font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
+.mtag { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--mist); }
+.mprog { font-size: 1.02rem; }
+.mbtns { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: auto; padding-top: .5rem; }
+@keyframes media-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mcard { animation: none; transition: none; } }
+.presets { display: flex; flex-direction: column; gap: .5rem; }
+.presets-head { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; justify-content: space-between; }
+.preset-row { display: flex; flex-direction: column; gap: .45rem; padding: .55rem 0; }
+.preset-top { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.preset-days { display: flex; gap: .3rem; flex-wrap: wrap; }
+.preset-days button { min-width: 2.6rem; padding: .35rem .3rem; border-radius: .6rem; box-shadow: inset 0 0 0 1px var(--hair); display: flex; flex-direction: column; align-items: center; transition: background-color .16s ease, transform .12s var(--ease-out), color .16s ease; }
+.preset-days button:active { transform: scale(.94); }
+.preset-days button[aria-pressed=true] { background: var(--ac); color: var(--ink); box-shadow: none; }
+.preset-days small { font-size: .78rem; opacity: .85; }
+.pageview { animation: view-in .32s var(--ease-out) both; }
+@keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.btn, .icon-btn, .tick, .switch { transition: background-color .2s ease, box-shadow .2s ease, transform .14s var(--ease-out); }
+.btn:active, .icon-btn:active, .tick:active, .switch:active { transform: scale(.96); }
+.switch i { transition: background-color .25s ease, box-shadow .25s ease; }
+.switch i::after { transition: transform .26s var(--ease-out), background-color .25s ease; }
+.rail button { transition: background-color .22s ease, color .22s ease, transform .15s var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .pageview { animation: none; } .btn:active, .icon-btn:active, .tick:active, .switch:active { transform: none; } }
 .jars { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: .8rem; }
 .jar { align-items: center; text-align: center; gap: .4rem; }
 .jar-art { width: 6rem; height: 7.5rem; } .jar-art .fill { fill: var(--ac); opacity: .75; } .jar-art .glassline { fill: none; stroke: rgba(255,255,255,.7); stroke-width: 2; } .jar-art .lid { fill: rgba(255,255,255,.75); }
@@ -7123,6 +7265,70 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
         h('div.bar', null, h('h1.title', { text: 'Finance' })),
         h('div.stats3', null, stat('Total balance', total), stat('Income this month', inc), stat('Spent this month', out)),
         h('div.fcols', null, left, right)));
+    }
+  };
+
+  /* ================= Read / Watch ================= */
+  var MEDIA_KIND = { anime: 'Anime or series', manga: 'Manga', book: 'Book', video: 'YouTube video' };
+  var mediaFilter = 'all';
+  function mediaTime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60, two = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return hh ? hh + ':' + two(mm) + ':' + two(ss) : mm + ':' + two(ss);
+  }
+  function mediaPos(kind, text) {
+    text = String(text || '').trim();
+    if (!text) return 0;
+    if (kind === 'video') {
+      var parts = text.split(':');
+      if (parts.length > 3 || !parts.every(function (x) { return /^\d+$/.test(x); })) return null;
+      if (parts.length === 1) return +parts[0] * 60;
+      return parts.reduce(function (n, x) { return n * 60 + +x; }, 0);
+    }
+    return /^\d+$/.test(text) ? +text : null;
+  }
+  function mediaVerb(m) { return m.kind === 'anime' || m.kind === 'video' ? 'Watching' : 'Reading'; }
+  function mediaCard(m) {
+    var link = /^https?:\/\//i.test(m.link || '') ? h('a.btn.small.ghost', { href: m.link, target: '_blank', rel: 'noopener noreferrer', text: 'Open link' }) : null;
+    var step = m.kind === 'video' ? 60 : 1;
+    var where = m.kind === 'video' ? (m.pos ? 'Paused at ' + mediaTime(m.pos) : 'Not started') : (m.pos ? (m.kind === 'anime' ? 'Episode ' : 'Page ') + m.pos : 'Not started');
+    var state = m.status === 'done' ? 'Finished' : m.status === 'later' ? 'Planned' : mediaVerb(m);
+    return h('article.glass.panel.mcard', { key: m.id },
+      h('span.mtag', { text: MEDIA_KIND[m.kind] }),
+      h('h3', { text: m.title, dir: 'auto' }),
+      h('p.mprog', { text: where }),
+      h('p.dim', { text: state }),
+      h('div.mbtns', null, link,
+        m.status !== 'done' ? btn(step === 60 ? '+1 min' : '+1', function () { S.change(function (s) { var x = find(s.media, m.id); x.pos += step; if (x.status === 'later') x.status = 'now'; }); }, '.small.lit') : null,
+        btn('Edit', function () { mediaForm(m); }, '.small')));
+  }
+  function mediaForm(m) {
+    form(m ? 'Edit' : 'Add to Read/Watch', [
+      { k: 'kind', label: 'What is it', type: 'select', value: m ? m.kind : 'anime', options: [['anime', 'Anime or series'], ['manga', 'Manga'], ['book', 'Book'], ['video', 'YouTube video']] },
+      { k: 'title', label: 'Name', value: m ? m.title : '', need: 1 },
+      { k: 'pos', label: 'Where you are: episode or page number, or paused time for YouTube (like 12:40)', value: m ? (m.kind === 'video' ? (m.pos ? mediaTime(m.pos) : '') : (m.pos || '')) : '' },
+      { k: 'status', label: 'Status', type: 'select', value: m ? m.status : 'now', options: [['now', 'Now'], ['later', 'Planned'], ['done', 'Finished']] },
+      { k: 'link', label: 'Link (optional, starts with https://)', value: m ? m.link : '' }
+    ], function (v) {
+      var pos = mediaPos(v.kind, v.pos);
+      if (pos == null) return v.kind === 'video' ? 'Type a time like 12:40, or minutes like 12.' : 'Type a number, like 240.';
+      if (v.link && !/^https?:\/\//i.test(v.link)) return 'The link must start with https://';
+      var rec = { kind: v.kind, title: v.title.slice(0, 120), pos: pos, status: v.status, link: v.link.slice(0, 500) };
+      S.change(function (s) { if (m) Object.assign(find(s.media, m.id), rec); else s.media.push(Object.assign({ id: S.uid(), at: Date.now() }, rec)); });
+    }, m && function () { S.change(function (s) { drop(s.media, m.id); }); }, 'Delete this card');
+  }
+  A.views.media = {
+    render: function (root) {
+      var list = S.get().media.slice(), order = { now: 0, later: 1, done: 2 };
+      var keep = function (m) { return mediaFilter === 'all' ? true : mediaFilter === 'now' ? m.status === 'now' : m.kind === mediaFilter; };
+      list = list.filter(keep).sort(function (a, b) { return order[a.status] - order[b.status] || b.at - a.at; });
+      var opts = [['all', 'All'], ['now', 'Now'], ['anime', 'Anime'], ['manga', 'Manga'], ['book', 'Books'], ['video', 'YouTube']];
+      root.replaceChildren(h('div.pageview.mediaview', null,
+        h('div.bar', null, h('h1.title', { text: 'Read/Watch' }), h('span.grow'), btn('+ Add', function () { mediaForm(); }, '.solid')),
+        h('div.seg', { role: 'group', 'aria-label': 'Show' }, opts.map(function (o) {
+          return h('button', { type: 'button', 'aria-pressed': String(mediaFilter === o[0]), text: o[1], onclick: function () { mediaFilter = o[0]; A.render(); } });
+        })),
+        list.length ? h('div.mgrid', null, list.map(mediaCard)) : h('p.empty', { text: S.get().media.length ? 'Nothing in this list.' : 'Add what you are watching or reading: anime, manga, books and YouTube videos.' })));
     }
   };
 
