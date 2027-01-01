@@ -3267,10 +3267,10 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
     function rows(x) { return arr(x).filter(function (r) { return r && r.id; }); }
     function amt(n) { return isFinite(n) ? +n : 0; }
     var fn = obj(d.finance);
-    b.finance.sections = rows(fn.sections).map(function (x) { return { id: String(x.id), name: str(x.name, 80) }; });
+    b.finance.sections = rows(fn.sections).map(function (x) { return { id: String(x.id), name: str(x.name, 80), out: x.out === true }; });
     b.finance.accounts = rows(fn.accounts).map(function (x) { return { id: String(x.id), sec: String(x.sec), name: str(x.name, 80), open: amt(x.open) }; });
     b.finance.tx = rows(fn.tx).map(function (x) { return { id: String(x.id), acc: String(x.acc), type: x.type === 'in' ? 'in' : 'out', amount: amt(x.amount), note: str(x.note, 80), date: D.isDateStr(x.date) ? x.date : D.fromDate(new Date()) }; });
-    b.finance.jars = rows(fn.jars).map(function (x) { return { id: String(x.id), name: str(x.name, 80), target: amt(x.target) || 1, log: rows(x.log).map(function (e) { return { id: String(e.id), amount: amt(e.amount), date: D.isDateStr(e.date) ? e.date : D.fromDate(new Date()) }; }) }; });
+    b.finance.jars = rows(fn.jars).map(function (x) { return { id: String(x.id), name: str(x.name, 80), note: str(x.note, 200), target: amt(x.target) || 1, log: rows(x.log).map(function (e) { return { id: String(e.id), amount: amt(e.amount), date: D.isDateStr(e.date) ? e.date : D.fromDate(new Date()) }; }) }; });
     b.board = rows(d.board).map(function (x) {
       var o = { id: String(x.id), type: x.type === 'img' ? 'img' : 'text', x: amt(x.x), y: amt(x.y), size: amt(x.size) || 48, z: amt(x.z) };
       if (o.type === 'img') o.img = String(x.img); else { o.text = str(x.text, 2000); o.color = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ffffff'; o.bold = !!x.bold; }
@@ -7015,12 +7015,13 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   function fin() { return S.get().finance; }
   function net(accId) { return fin().tx.reduce(function (n, t) { return t.acc === accId ? n + (t.type === 'in' ? t.amount : -t.amount) : n; }, 0); }
   function balance(a) { return Math.round((a.open + net(a.id)) * 100) / 100; }
+  function countsIn(a) { var s = fin().sections.filter(function (x) { return x.id === a.sec; })[0]; return !(s && s.out); }
   function saved(j) { return Math.round(j.log.reduce(function (n, e) { return n + e.amount; }, 0) * 100) / 100; }
   function edit(fn) { S.change(function (s) { fn(s.finance); }); }
 
   function sectionForm(sec) {
-    form(sec ? 'Section' : 'New section', [{ k: 'name', label: 'Title', value: sec && sec.name, need: 1 }], function (v) {
-      edit(function (f) { if (sec) find(f.sections, sec.id).name = v.name; else f.sections.push({ id: S.uid(), name: v.name }); });
+    form(sec ? 'Section' : 'New section', [{ k: 'name', label: 'Title', value: sec && sec.name, need: 1 }, { k: 'out', label: 'Total', type: 'select', value: sec && sec.out ? 'no' : 'yes', options: [['yes', 'Count it in the total'], ['no', 'Keep it out of the total']] }], function (v) {
+      edit(function (f) { var o = v.out === 'no'; if (sec) Object.assign(find(f.sections, sec.id), { name: v.name, out: o }); else f.sections.push({ id: S.uid(), name: v.name, out: o }); });
     }, sec && function () {
       edit(function (f) { var gone = f.accounts.filter(function (a) { return a.sec === sec.id; }).map(function (a) { return a.id; }); f.tx = f.tx.filter(function (t) { return gone.indexOf(t.acc) < 0; }); f.accounts = f.accounts.filter(function (a) { return a.sec !== sec.id; }); drop(f.sections, sec.id); });
     }, 'Delete section and its accounts');
@@ -7054,10 +7055,11 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   function jarForm(j) {
     form(j ? 'Savings jar' : 'New savings jar', [
       { k: 'name', label: 'What you are saving for', value: j && j.name, need: 1 },
-      { k: 'target', label: 'Price (\u20b9)', type: 'money', value: j ? j.target : '' }
+      { k: 'target', label: 'Price (\u20b9)', type: 'money', value: j ? j.target : '' },
+      { k: 'note', label: 'Where the money is (bank, place, etc.)', value: j ? j.note : '' }
     ], function (v) {
       if (!(v.target > 0)) return 'Type a price above 0.';
-      edit(function (f) { if (j) Object.assign(find(f.jars, j.id), v); else f.jars.push({ id: S.uid(), name: v.name, target: v.target, log: [] }); });
+      edit(function (f) { if (j) Object.assign(find(f.jars, j.id), v); else f.jars.push({ id: S.uid(), name: v.name, target: v.target, note: v.note, log: [] }); });
     }, j && function () { edit(function (f) { drop(f.jars, j.id); }); });
   }
   function moneyForm(j, sign, e) {
@@ -7087,7 +7089,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
     render: function (root) {
       var f = fin(), month = A.today().slice(0, 7), inc = 0, out = 0;
       f.tx.forEach(function (t) { if (t.date.slice(0, 7) === month) { if (t.type === 'in') inc += t.amount; else out += t.amount; } });
-      var total = f.accounts.reduce(function (n, a) { return n + balance(a); }, 0);
+      var total = f.accounts.reduce(function (n, a) { return countsIn(a) ? n + balance(a) : n; }, 0);
       var names = {}; f.accounts.forEach(function (a) { names[a.id] = a.name; });
       var stat = function (label, v) { return h('div.glass.panel.stat', null, h('span', { text: label }), h('b', { text: money(Math.round(v * 100) / 100) })); };
       var left = h('div.fcol', null,
@@ -7095,7 +7097,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
         f.sections.length ? f.sections.map(function (sec) {
           var list = f.accounts.filter(function (a) { return a.sec === sec.id; });
           return h('section.glass.panel', null,
-            h('div.fhead', null, h('button.title-btn', { type: 'button', text: sec.name, onclick: function () { sectionForm(sec); } }), h('b', { text: money(list.reduce(function (n, a) { return n + balance(a); }, 0)) })),
+            h('div.fhead', null, h('button.title-btn', { type: 'button', text: sec.name + (sec.out ? ' (not in total)' : ''), onclick: function () { sectionForm(sec); } }), h('b', { text: money(list.reduce(function (n, a) { return n + balance(a); }, 0)) })),
             list.map(function (a) { return h('button.frow', { type: 'button', onclick: function () { accountForm(sec.id, a); } }, h('span', { text: a.name }), h('b', { text: money(balance(a)) })); }),
             btn('+ Account', function () { accountForm(sec.id); }, '.small.ghost'));
         }) : h('p.empty', { text: 'Add a section, such as Savings banks, then add your accounts inside it.' }));
@@ -7105,6 +7107,7 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
           var got = saved(j), frac = got / j.target;
           return h('section.glass.panel.jar', null,
             h('button.title-btn', { type: 'button', text: j.name, onclick: function () { jarForm(j); } }),
+            j.note ? h('span.dim', { text: j.note, dir: 'auto' }) : null,
             jarArt(frac),
             h('b', { text: money(got) + ' of ' + money(j.target) }),
             h('span.dim', { text: frac >= 1 ? 'Goal reached \ud83c\udf89' : Math.max(0, Math.floor(frac * 100)) + '% \u00b7 ' + money(j.target - got) + ' to go' }),
