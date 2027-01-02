@@ -1,4 +1,4 @@
-const CACHE = 'orbit-v16';
+const CACHE = 'orbit-v19';
 const FILES = ['./', 'index.html', 'sync.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

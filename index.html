@@ -1288,7 +1288,8 @@ body { color: var(--text-1); }
 @media (max-width: 980px) { .orbit-home { grid-template-columns: repeat(2, minmax(0, 1fr)); } .oh-chart, .oh-game { grid-column: span 2; } .oh-clock { grid-row: auto; } }
 @media (max-width: 560px) { .orbit-home { grid-template-columns: minmax(0, 1fr); } .oh-chart, .oh-game, .oh-clock { grid-column: auto; } }
 @media (prefers-reduced-motion: reduce) { .oh-stat, .oh-bars i, .oh-bar i { transition: none; animation: none; } }
-.orbit-legacy { position: relative; min-height: 70vh; margin-top: 14px; }
+.orbit-legacy { position: relative; min-height: 70vh; margin-top: 22px; }
+.orbit-legacy-title { font-size: 1.3rem; font-weight: 500; margin: 0 0 10px; color: var(--text-1); }
 input, textarea, select, .field { background: #fff !important; color: var(--text-1) !important; border: 1px solid var(--card-border) !important; border-radius: 14px; }
 input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 textarea { min-height: 12rem; padding: 12px 14px; line-height: 1.5; resize: vertical; }
@@ -8184,16 +8185,15 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   A.views.today.render = function (root) {
     orig.call(this, root);
     var pv = root.querySelector('.pageview') || root;
-    var grid = homeCards(root), legacy = document.createElement('div');
+    var legacy = document.createElement('div');
     legacy.className = 'orbit-legacy';
     Array.prototype.slice.call(pv.children).forEach(function (c) { if (!c.classList.contains('bar')) legacy.appendChild(c); });
-    var bar = pv.querySelector(':scope > .bar');
-    if (bar && bar.nextSibling) pv.insertBefore(grid, bar.nextSibling); else pv.insertBefore(grid, pv.firstChild);
+    var heading = document.createElement('h2');
+    heading.className = 'orbit-legacy-title'; heading.textContent = 'Your day';
+    legacy.insertBefore(heading, legacy.firstChild);
     pv.appendChild(legacy);
-    var clockRoot = root;
-    if (clockTimer) clearInterval(clockTimer);
-    clockTimer = setInterval(function () { tickClock(clockRoot); }, 200);
-    tickClock(clockRoot);
+    /* the page itself scrolls, so the cards below the widgets can be reached */
+    root.style.height = '100vh'; root.style.overflowY = 'auto'; root.style.paddingBottom = '2rem';
   };
 })();
 </script>
