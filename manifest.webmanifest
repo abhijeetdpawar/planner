@@ -1,14 +1,13 @@
 {
-  "name": "2027 planner",
-  "short_name": "2027",
+  "name": "Orbit Planner",
+  "short_name": "Orbit",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#05070b",
-  "theme_color": "#05070b",
+  "background_color": "#f2f2f4",
+  "theme_color": "#f2f2f4",
   "icons": [
-    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
   ]
 }
