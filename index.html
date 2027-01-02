@@ -1253,6 +1253,41 @@ body { color: var(--text-1); }
 /* quiet, consistent focus and press feel */
 .glass, .btn, .icon-btn, .jcell, .mcard { transition: transform .18s var(--ease-out), box-shadow .18s ease, background-color .18s ease; }
 @media (prefers-reduced-motion: reduce) { .glass, .btn, .icon-btn, .jcell, .mcard { transition: none; } }
+.weekview .glass, .weekview .panel { background: #fff; color: var(--text-1); }
+.weekview td, .weekview th, .weekview .day, .weekview .cell, .weekview .col { background: #fff; color: var(--text-1); }
+.weekview .day.today, .weekview .now { background: var(--hi-bg); color: var(--hi-text); }
+.weekview .dim, .weekview small { color: var(--text-2); }
+.orbit-home { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.oh-card { border-radius: 20px; padding: 16px; box-shadow: var(--shadow-card); min-width: 0; position: relative; overflow: hidden; }
+.oh-clock { background: #fff; grid-row: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.oh-clock svg { width: 100%; max-width: 220px; height: auto; }
+.oh-clock p { margin: 6px 0 0; color: var(--text-2); font-size: .85rem; }
+.oh-stat { display: flex; flex-direction: column; justify-content: space-between; min-height: 7.5rem; animation: oh-in .5s var(--ease-out) both; }
+.oh-stat b { font-size: 2.1rem; font-weight: 500; line-height: 1.05; }
+.oh-stat span { font-size: .88rem; }
+.oh-water { background: #cfe8ff; color: #0b3b66; }
+.oh-done { background: var(--hi-bg); color: var(--hi-text); }
+.oh-watch { background: #ffe1a8; color: #5a3b00; }
+.oh-year { background: #efe9ff; color: #3d2a7a; }
+.oh-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .6); overflow: hidden; margin-top: 8px; }
+.oh-bar i { display: block; height: 100%; background: currentColor; border-radius: 999px; transition: width .9s var(--ease-out); }
+.oh-chart { grid-column: span 2; background: #fff; }
+.oh-chart h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 500; color: var(--text-1); }
+.oh-bars { display: flex; align-items: flex-end; gap: 10px; height: 9rem; }
+.oh-bars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.oh-bars i { width: 100%; border-radius: 12px 12px 6px 6px; background: var(--w1); transition: height .9s var(--ease-out); min-height: 4px; }
+.oh-bars span { font-size: .72rem; color: var(--text-2); margin-top: 4px; }
+.oh-game { grid-column: span 2; background: #fff; }
+.oh-game h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 500; color: var(--text-1); }
+.oh-game p.d { margin: 0 0 10px; color: var(--text-2); font-size: .86rem; }
+.oh-canvas { width: 100%; max-width: 340px; aspect-ratio: 1 / 1; display: block; border-radius: 16px; background: #e6f0cc; touch-action: none; cursor: pointer; }
+.oh-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+.oh-row input[type=range] { flex: 1; min-width: 160px; accent-color: var(--ac); }
+.oh-row output { min-width: 3.2rem; font-weight: 500; color: var(--text-1); }
+@keyframes oh-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 980px) { .orbit-home { grid-template-columns: repeat(2, minmax(0, 1fr)); } .oh-chart, .oh-game { grid-column: span 2; } .oh-clock { grid-row: auto; } }
+@media (max-width: 560px) { .orbit-home { grid-template-columns: minmax(0, 1fr); } .oh-chart, .oh-game, .oh-clock { grid-column: auto; } }
+@media (prefers-reduced-motion: reduce) { .oh-stat, .oh-bars i, .oh-bar i { transition: none; animation: none; } }
 </style>
 </head>
 <body>
@@ -3992,7 +4027,7 @@ body { color: var(--text-1); }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['media', 'Read/Watch'], ['job', 'Job'], ['journal', 'Journal']];
+  var MENUS = [['today', 'Today'], ['week', 'Calendar'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['media', 'Read/Watch'], ['journal', 'Journal']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: S.get().profile.lengths[1], focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -7246,7 +7281,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
             row('Daily target', h('div.inline', null, target, h('span.dim', { text: p.unit }))),
             row('Weights', seg('Weights', [['lb', 'Pounds'], ['kg', 'Kilos']], p.weight, function (v) { set(function (x) { x.weight = v; }); }, 's-weight')),
             row('Distance', seg('Distance', [['mi', 'Miles'], ['km', 'Kilometers']], p.dist, function (v) { set(function (x) { x.dist = v; }); }, 's-dist'))),
-          colourSection, jobSection, categorySection, waterHistSection, bgSection, soundSection,
+          colourSection, categorySection, waterHistSection, bgSection, soundSection,
           h('section.panel.glass.lens', { 'aria-label': 'Reminders' }, h('h2', { text: 'Reminders' }),
             remind,
             h('p.help', { text: canNotify ? 'Only works while this planner is open.' : 'This browser cannot show notifications.' }),
@@ -7985,5 +8020,170 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
 <script src="config.js"></script>
 <script src="sync.js"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script>
+<script id="orbit-home">
+(function () {
+  var WP = window.WP; if (!WP || !WP.app || !WP.app.views || !WP.app.views.today) return;
+  var A = WP.app, h = A.h, S = WP.store, D = WP.dates;
+
+  /* ---------- analog clock: smooth hands ---------- */
+  var CLOCK = '<svg viewBox="0 0 200 200" role="img" aria-label="Analog clock"><circle cx="100" cy="100" r="94" fill="#f7f7f8" stroke="#e5e5ea" stroke-width="2"/>' +
+    [0,1,2,3,4,5,6,7,8,9,10,11].map(function (i) { var a = i * Math.PI / 6, r1 = i % 3 ? 82 : 76; return '<line x1="' + (100 + Math.sin(a) * r1) + '" y1="' + (100 - Math.cos(a) * r1) + '" x2="' + (100 + Math.sin(a) * 90) + '" y2="' + (100 - Math.cos(a) * 90) + '" stroke="#0d1b33" stroke-width="' + (i % 3 ? 2 : 4) + '" stroke-linecap="round"/>'; }).join('') +
+    '<line class="oh-hour" x1="100" y1="108" x2="100" y2="54" stroke="#0d1b33" stroke-width="7" stroke-linecap="round"/>' +
+    '<line class="oh-min" x1="100" y1="114" x2="100" y2="36" stroke="#0d1b33" stroke-width="4.5" stroke-linecap="round"/>' +
+    '<line class="oh-sec" x1="100" y1="124" x2="100" y2="26" stroke="#f0542b" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<circle cx="100" cy="100" r="6" fill="#f0542b"/></svg>';
+  function clockEl() { var d = document.createElement('div'); d.innerHTML = CLOCK; return d; }
+  var clockTimer = null;
+  function tickClock(root) {
+    var hand = root.querySelector('.oh-hour'); if (!hand) { clearInterval(clockTimer); clockTimer = null; return; }
+    var d = new Date(), ms = d.getMilliseconds(), sec = d.getSeconds() + ms / 1000, min = d.getMinutes() + sec / 60, hr = (d.getHours() % 12) + min / 60;
+    hand.parentNode.querySelector('.oh-sec').setAttribute('transform', 'rotate(' + sec * 6 + ' 100 100)');
+    root.querySelector('.oh-min').setAttribute('transform', 'rotate(' + min * 6 + ' 100 100)');
+    hand.setAttribute('transform', 'rotate(' + hr * 30 + ' 100 100)');
+  }
+
+  /* ---------- mini game: Dash ---------- */
+  function makeGame(host) {
+    var W = 340, H = 340, cv = document.createElement('canvas'), ctx, st, diff = 30, raf = 0, dead = false;
+    cv.width = W; cv.height = H; cv.className = 'oh-canvas'; cv.setAttribute('role', 'img');
+    ctx = cv.getContext('2d');
+    var best = 0;
+    function speedO() { return 0.25 + diff / 45; }
+    function obsCount() { return 2 + Math.floor(diff / 14); }
+    function spawnObs() {
+      st.obs = [];
+      for (var i = 0; i < obsCount(); i++) {
+        var a = Math.random() * Math.PI * 2, d = 70 + Math.random() * 90;
+        st.obs.push({ x: W / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d, r: 12 + Math.random() * 8, vx: (Math.random() - .5) * speedO() * 2, vy: (Math.random() - .5) * speedO() * 2 });
+      }
+    }
+    function spawnSq() { if (st.sq.length < 3) st.sq.push({ x: 24 + Math.random() * (W - 48), y: 24 + Math.random() * (H - 48), s: 13, rot: Math.random() * 6 }); }
+    function reset() {
+      var streak = st ? 0 : 0;
+      st = { x: W / 2, y: H / 2, r: 15, dash: false, dir: 0, ang: 0, score: 0, streak: 0, got: false, over: false, obs: [], sq: [], t: 0, msg: '', msgT: 0 };
+      spawnObs(); spawnSq(); spawnSq();
+    }
+    function over() { st.over = true; if (st.score > best) best = st.score; }
+    function update() {
+      st.t++;
+      if (!st.dash) st.ang += 0.012 + diff / 2200;
+      st.obs.forEach(function (o) {
+        o.x += o.vx; o.y += o.vy;
+        if (o.x < o.r || o.x > W - o.r) o.vx *= -1;
+        if (o.y < o.r || o.y > H - o.r) o.vy *= -1;
+      });
+      st.sq.forEach(function (q) { q.rot += 0.07; });
+      if (st.t % Math.max(60, 190 - diff * 1.4 | 0) === 0) spawnSq();
+      if (st.dash) {
+        var step = 4 + diff / 22;
+        st.x += Math.cos(st.dir) * step; st.y += Math.sin(st.dir) * step;
+        for (var i = 0; i < st.sq.length; i++) {
+          var q = st.sq[i];
+          if (Math.hypot(st.x - q.x, st.y - q.y) < st.r + q.s) {
+            st.sq.splice(i, 1); i--; st.got = true; st.streak++; st.score += 1;
+            if (st.streak % 8 === 0) { st.score += 5; st.msg = 'Combo x8! +5 bonus'; st.msgT = 90; }
+          }
+        }
+        for (var j = 0; j < st.obs.length; j++) {
+          var o = st.obs[j];
+          if (Math.hypot(st.x - o.x, st.y - o.y) < st.r + o.r) { over(); return; }
+        }
+        if (st.x < st.r || st.x > W - st.r || st.y < st.r || st.y > H - st.r) {
+          st.x = Math.min(W - st.r, Math.max(st.r, st.x)); st.y = Math.min(H - st.r, Math.max(st.r, st.y));
+          st.dash = false;
+          if (!st.got) st.streak = 0;
+          st.got = false;
+        }
+      }
+      if (st.msgT > 0) st.msgT--;
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#e6f0cc'; ctx.fillRect(0, 0, W, H);
+      st.obs.forEach(function (o) {
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fillStyle = '#1b1f27'; ctx.fill();
+      });
+      st.sq.forEach(function (q) {
+        ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0d1b33'; ctx.lineWidth = 2;
+        ctx.fillRect(-q.s / 2, -q.s / 2, q.s, q.s); ctx.strokeRect(-q.s / 2, -q.s / 2, q.s, q.s);
+        ctx.restore();
+      });
+      ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.setLineDash([6, 5]); ctx.lineWidth = 3.5; ctx.strokeStyle = '#f0542b'; ctx.stroke(); ctx.setLineDash([]);
+      if (!st.dash) {
+        var ax = st.x + Math.cos(st.ang) * (st.r + 22), ay = st.y + Math.sin(st.ang) * (st.r + 22);
+        ctx.beginPath(); ctx.moveTo(st.x + Math.cos(st.ang) * st.r, st.y + Math.sin(st.ang) * st.r); ctx.lineTo(ax, ay);
+        ctx.strokeStyle = '#0d1b33'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - Math.cos(st.ang - .45) * 10, ay - Math.sin(st.ang - .45) * 10);
+        ctx.lineTo(ax - Math.cos(st.ang + .45) * 10, ay - Math.sin(st.ang + .45) * 10); ctx.closePath(); ctx.fillStyle = '#0d1b33'; ctx.fill();
+      }
+      ctx.fillStyle = '#0d1b33'; ctx.font = '600 15px system-ui, sans-serif';
+      ctx.fillText('Score ' + st.score, 12, 24);
+      ctx.fillText('Streak ' + st.streak + '/8', 12, 44);
+      ctx.fillText('Best ' + best, W - 92, 24);
+      if (st.msgT > 0) { ctx.fillStyle = '#f0542b'; ctx.font = '600 15px system-ui, sans-serif'; ctx.fillText(st.msg, 12, H - 14); }
+      if (st.over) {
+        ctx.fillStyle = 'rgba(13,27,51,.82)'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.font = '600 24px system-ui, sans-serif'; ctx.fillText('Game over', W / 2, H / 2 - 14);
+        ctx.font = '500 16px system-ui, sans-serif'; ctx.fillText('Score ' + st.score + ' · tap to play again', W / 2, H / 2 + 14);
+        ctx.textAlign = 'left';
+      }
+    }
+    function frame() {
+      if (!cv.isConnected) { cancelAnimationFrame(raf); return; }
+      if (!st.over) update();
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      if (st.over) { reset(); return; }
+      if (!st.dash) { st.dash = true; st.dir = st.ang; st.got = false; }
+    });
+    reset(); frame();
+    var label = h('output', { text: String(diff) });
+    var slider = h('input', { type: 'range', min: 1, max: 100, value: diff, 'aria-label': 'Difficulty, 1 to 100' });
+    slider.addEventListener('input', function () { diff = +slider.value; label.textContent = String(diff); });
+    var again = h('button.btn.small', { type: 'button', text: 'New game', onclick: function () { reset(); } });
+    return h('div', null, cv,
+      h('div.oh-row', null, h('span.dim', { text: 'Hardness' }), slider, label, again));
+  }
+
+  /* ---------- widgets on the home page ---------- */
+  function homeCards(root) {
+    var s = S.get(), t = A.today(), water = (s.water[t] || []).reduce(function (n, e) { return n + e.ml; }, 0);
+    var media = s.media || [], done = media.filter(function (m) { return m.status === 'done'; }).length, now = media.filter(function (m) { return m.status === 'now'; }).length;
+    var d = new Date(), start = new Date(d.getFullYear(), 0, 1), yearPct = Math.round(((d - start) / 86400000) / 365 * 100);
+    var bars = [], max = 1, i, k;
+    for (i = 6; i >= 0; i--) { var day = D.addDays(t, -i), tot = (s.water[day] || []).reduce(function (n, e) { return n + e.ml; }, 0); bars.push({ d: day, v: tot }); if (tot > max) max = tot; }
+    var wrap = h('div.orbit-home', null,
+      h('section.oh-card.oh-clock', null, clockEl(), h('p', { text: 'Your time, live' })),
+      h('section.oh-card.oh-stat.oh-water', null, h('span', { text: 'Water today' }), h('b', { text: A.fmtWater(water, true) }), h('div.oh-bar', null, h('i', { style: 'width:' + Math.min(100, water / ((s.profile.target || 2000)) * 100) + '%' }))),
+      h('section.oh-card.oh-stat.oh-done', null, h('span', { text: 'Read or watched' }), h('b', { text: String(done) }), h('div.oh-bar', null, h('i', { style: 'width:' + (media.length ? done / media.length * 100 : 0) + '%' }))),
+      h('section.oh-card.oh-stat.oh-watch', null, h('span', { text: 'Watching or reading now' }), h('b', { text: String(now) }), h('div.oh-bar', null, h('i', { style: 'width:' + (media.length ? now / media.length * 100 : 0) + '%' }))),
+      h('section.oh-card.oh-stat.oh-year', null, h('span', { text: 'Year passed' }), h('b', { text: yearPct + '%' }), h('div.oh-bar', null, h('i', { style: 'width:' + yearPct + '%' }))),
+      h('section.oh-card.oh-chart', null, h('h3', { text: 'Water, last 7 days' }),
+        h('div.oh-bars', null, bars.map(function (b) { return h('div', { key: b.d }, h('i', { style: 'height:' + Math.max(4, b.v / max * 100) + '%' }), h('span', { text: D.label(b.d, t, { plain: true }).slice(0, 3) })); }))),
+      h('section.oh-card.oh-game', null, h('h3', { text: 'Dash' }),
+        h('p.d', { text: 'Tap to make the circle dash in the direction of the arrow. Aim carefully and avoid the dark circles. Collect the white spinning squares to gain points. Get 8 in a row for a bonus.' }),
+        makeGame(root)));
+    return wrap;
+  }
+
+  var orig = A.views.today.render;
+  A.views.today.render = function (root) {
+    orig.call(this, root);
+    var old = root.querySelector('.orbit-home'); if (old) old.remove();
+    root.querySelector('.pageview') ? root.querySelector('.pageview').appendChild(homeCards(root)) : root.appendChild(homeCards(root));
+    var clockRoot = root;
+    if (clockTimer) clearInterval(clockTimer);
+    clockTimer = setInterval(function () { tickClock(clockRoot); }, 200);
+    tickClock(clockRoot);
+  };
+})();
+</script>
 </body>
 </html>
