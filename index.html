@@ -98,7 +98,7 @@ select option { background: #0e1116; color: var(--ice); }
 textarea.field { resize: none; line-height: 1.45; display: block; }
 .field.num { width: 5.6rem; text-align: center; font-variant-numeric: tabular-nums; }
 .field.big { font-size: 1.25rem; padding: .75rem 1rem; }
-input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 1.1rem; height: 1.1rem; margin-left: .4rem; background: #fff; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5L5 15' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5L5 15' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; cursor: pointer; }
+input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 1.1rem; height: 1.1rem; margin-left: .4rem; background: var(--glass-bg); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5L5 15' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 5l10 10M15 5L5 15' stroke='%23000' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; cursor: pointer; }
 .seg { display: inline-flex; padding: .2rem; gap: .15rem; border-radius: var(--r-ctl); background: rgba(2, 4, 8, .32); box-shadow: inset 0 0 0 1px var(--hair); }
 .seg button { padding: .42rem .85rem; border-radius: .65rem; color: var(--mist); white-space: nowrap; transition: background-color .16s ease, color .16s ease; }
 .seg button[aria-pressed=true] { background: rgba(255, 255, 255, .2); color: var(--ice); }
@@ -831,7 +831,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
 /* ---------- hover, only where there is a real pointer ---------- */
 @media (hover: hover) and (pointer: fine) {
   .btn:hover:not(:disabled) { background: rgba(255, 255, 255, .19); }
-  .btn.solid:hover:not(:disabled), .add:hover { background: #fff; }
+  .btn.solid:hover:not(:disabled), .add:hover { background: var(--glass-bg); }
   .btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, .1); color: var(--ice); }
   .btn.danger-solid:hover { background: #ffc9c4; }
   .icon-btn:hover:not(:disabled), .mic:hover { background: rgba(255, 255, 255, .13); color: var(--ice); }
@@ -1112,9 +1112,9 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
   --glass-bg: #ffffff; --glass-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05);
   --ac: #f0542b; --rgb: 240, 84, 43; --r-panel: 18px;
 }
-html, body { background: #f2f2f4; color: #0d1b33; }
+html, body { background: var(--night); color: var(--text-1); }
 .scene, .shade { display: none !important; }
-.glass, .pageview .glass, .weekview .glass { background: #ffffff; border: 0.5px solid rgba(13, 27, 51, .08); }
+.glass, .pageview .glass, .weekview .glass { background: var(--glass-bg); border: 0.5px solid rgba(13, 27, 51, .08); }
 </style>
 <style id="orbit-colours">
 :root {
@@ -1234,7 +1234,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 body { color: var(--text-1); }
 /* every card: white, soft edge, soft shadow, one radius */
 .glass, .panel.glass, .pageview .glass, .weekview .glass {
-  border-radius: var(--r-card); background: #fff; border: .5px solid var(--card-border); box-shadow: var(--shadow-card); color: var(--text-1);
+  border-radius: var(--r-card); background: var(--glass-bg); border: .5px solid var(--card-border); box-shadow: var(--shadow-card); color: var(--text-1);
 }
 /* text on light cards is always dark; muted text keeps readable contrast */
 .glass h1, .glass h2, .glass h3, .glass b, .glass strong { color: var(--text-1); }
@@ -1246,20 +1246,20 @@ body { color: var(--text-1); }
 /* page titles: one size, one weight */
 .title, .bar .title { font-size: 1.9rem; font-weight: 500; letter-spacing: -.01em; color: var(--text-1); }
 /* more air between cards on every page */
-.pageview { gap: 14px; }
-.pageview > .glass, .pageview > .mboard, .pageview > .jtop, .pageview > .jcols { margin-top: 14px; }
+.pageview:not(.weekview) { gap: 14px; }
+.pageview:not(.weekview) > .glass, .pageview:not(.weekview) > .mboard, .pageview:not(.weekview) > .jtop, .pageview:not(.weekview) > .jcols { margin-top: 14px; }
 /* empty states: one friendly style everywhere */
-.empty, .mempty { color: var(--text-2); text-align: center; padding: 1.6rem 1rem; border-radius: var(--r-small); background: #f7f7f8; }
+.empty, .mempty { color: var(--text-2); text-align: center; padding: 1.6rem 1rem; border-radius: var(--r-small); background: var(--night); }
 /* quiet, consistent focus and press feel */
 .glass, .btn, .icon-btn, .jcell, .mcard { transition: transform .18s var(--ease-out), box-shadow .18s ease, background-color .18s ease; }
 @media (prefers-reduced-motion: reduce) { .glass, .btn, .icon-btn, .jcell, .mcard { transition: none; } }
-.weekview .glass, .weekview .panel { background: #fff; color: var(--text-1); }
-.weekview td, .weekview th, .weekview .day, .weekview .cell, .weekview .col { background: #fff; color: var(--text-1); }
+.weekview .glass, .weekview .panel { background: var(--glass-bg); color: var(--text-1); }
+.weekview td, .weekview th, .weekview .day, .weekview .cell, .weekview .col { background: var(--glass-bg); color: var(--text-1); }
 .weekview .day.today, .weekview .now { background: var(--hi-bg); color: var(--hi-text); }
 .weekview .dim, .weekview small { color: var(--text-2); }
 .orbit-home { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
 .oh-card { border-radius: 20px; padding: 16px; box-shadow: var(--shadow-card); min-width: 0; position: relative; overflow: hidden; }
-.oh-clock { background: #fff; grid-row: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.oh-clock { background: var(--glass-bg); grid-row: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .oh-clock svg { width: 100%; max-width: 220px; height: auto; }
 .oh-clock p { margin: 6px 0 0; color: var(--text-2); font-size: .85rem; }
 .oh-stat { display: flex; flex-direction: column; justify-content: space-between; min-height: 7.5rem; animation: oh-in .5s var(--ease-out) both; }
@@ -1271,13 +1271,13 @@ body { color: var(--text-1); }
 .oh-year { background: #efe9ff; color: #3d2a7a; }
 .oh-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .6); overflow: hidden; margin-top: 8px; }
 .oh-bar i { display: block; height: 100%; background: currentColor; border-radius: 999px; transition: width .9s var(--ease-out); }
-.oh-chart { grid-column: span 2; background: #fff; }
+.oh-chart { grid-column: span 2; background: var(--glass-bg); }
 .oh-chart h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 500; color: var(--text-1); }
 .oh-bars { display: flex; align-items: flex-end; gap: 10px; height: 9rem; }
 .oh-bars div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
 .oh-bars i { width: 100%; border-radius: 12px 12px 6px 6px; background: var(--w1); transition: height .9s var(--ease-out); min-height: 4px; }
 .oh-bars span { font-size: .72rem; color: var(--text-2); margin-top: 4px; }
-.oh-game { grid-column: span 2; background: #fff; }
+.oh-game { grid-column: span 2; background: var(--glass-bg); }
 .oh-game h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 500; color: var(--text-1); }
 .oh-game p.d { margin: 0 0 10px; color: var(--text-2); font-size: .86rem; }
 .oh-canvas { width: 100%; max-width: 340px; aspect-ratio: 1 / 1; display: block; border-radius: 16px; background: #e6f0cc; touch-action: none; cursor: pointer; }
@@ -1295,6 +1295,22 @@ input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
 textarea { min-height: 12rem; padding: 12px 14px; line-height: 1.5; resize: vertical; }
 input[type=search], .search { border-radius: 999px !important; }
 #syncChip { background: #fff !important; color: #1f9d55 !important; box-shadow: 0 2px 10px rgba(0,0,0,.08) !important; border: .5px solid var(--card-border) !important; }
+.sheet-box { background: var(--glass-bg) !important; color: var(--text-1) !important; border: .5px solid var(--card-border); box-shadow: var(--shadow-pop) !important; }
+.sheet { color: var(--text-1); }
+.sheet h1, .sheet h2, .sheet h3, .sheet .title, .sheet b, .sheet strong { color: var(--text-1) !important; }
+.sheet .dim, .sheet small, .sheet .help { color: var(--text-2) !important; }
+.sheet::backdrop { background: rgba(13, 27, 51, .24); }
+.sheet .empty, .sheet .mempty { background: var(--night); color: var(--text-2); }
+.editor .sheet-actions { background: var(--glass-bg) !important; }
+.sheet input, .sheet textarea, .sheet select { background: #fff !important; color: var(--text-1) !important; }
+.theme-switch { display: flex; gap: 8px; flex-wrap: wrap; margin: .5rem 0 .2rem; }
+.cg-list { display: flex; flex-direction: column; gap: .6rem; }
+.cg-row { display: grid; grid-template-columns: minmax(0, 1fr) 2.6rem 7.4rem; gap: .6rem; align-items: center; padding: .7rem .8rem; border-radius: 14px; background: var(--night); }
+.cg-text { min-width: 0; display: flex; flex-direction: column; }
+.cg-text b { font-weight: 500; }
+.cg-text small { font-size: .8rem; }
+html[data-theme=dark] { color-scheme: dark; }
+html[data-theme=dark] input, html[data-theme=dark] textarea, html[data-theme=dark] select, html[data-theme=dark] .field { background: var(--glass-bg) !important; color: var(--text-1) !important; border-color: var(--card-border) !important; }
 </style>
 </head>
 <body>
@@ -3420,7 +3436,7 @@ input[type=search], .search { border-radius: 999px !important; }
     if (p.dist === 'mi' || p.dist === 'km') b.profile.dist = p.dist;
     b.profile.reminders = !!p.reminders; b.profile.sound = !!p.sound;
     b.profile.mute = p.mute === true; b.profile.clicks = p.clicks !== false; b.profile.bgs = arr(p.bgs).map(String).slice(0, 30);
-    b.profile.bgMinutes = [0, 1, 5, 15, 60].indexOf(+p.bgMinutes) >= 0 ? +p.bgMinutes : 0; b.profile.bgStyle = ['fade', 'slide', 'zoom'].indexOf(p.bgStyle) >= 0 ? p.bgStyle : 'fade'; b.profile.job = (function (j) { j = j && typeof j === 'object' ? j : {}; return { company: str(j.company, 80), position: str(j.position, 80), joinDate: D.isDateStr(j.joinDate) ? j.joinDate : '', pay: str(j.pay, 40) }; })(p.job); b.profile.cats = arr(p.cats).map(function (x) { return { id: String(x.id), name: str(x.name, 40), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color.toLowerCase() : '#63b3ed' }; }).slice(0, 100); b.profile.colors = (function (c) { var o = {}; c = c && typeof c === 'object' ? c : {}; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string' && /^#[0-9a-f]{6}$/i.test(c[k])) o[k] = c[k].toLowerCase(); }); return o; })(p.colors);
+    b.profile.bgMinutes = [0, 1, 5, 15, 60].indexOf(+p.bgMinutes) >= 0 ? +p.bgMinutes : 0; b.profile.bgStyle = ['fade', 'slide', 'zoom'].indexOf(p.bgStyle) >= 0 ? p.bgStyle : 'fade'; b.profile.job = (function (j) { j = j && typeof j === 'object' ? j : {}; return { company: str(j.company, 80), position: str(j.position, 80), joinDate: D.isDateStr(j.joinDate) ? j.joinDate : '', pay: str(j.pay, 40) }; })(p.job); b.profile.theme = ['light', 'dark', 'custom'].indexOf(p.theme) >= 0 ? p.theme : (Object.keys(p.colors && typeof p.colors === 'object' ? p.colors : {}).length ? 'custom' : 'light'); b.profile.cats = arr(p.cats).map(function (x) { return { id: String(x.id), name: str(x.name, 40), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color.toLowerCase() : '#63b3ed' }; }).slice(0, 100); b.profile.colors = (function (c) { var o = {}; c = c && typeof c === 'object' ? c : {}; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string' && /^#[0-9a-f]{6}$/i.test(c[k])) o[k] = c[k].toLowerCase(); }); return o; })(p.colors);
     b.items = arr(d.items).filter(function (x) { return x && typeof x.title === 'string' && x.id; }).map(function (x) {
       var it = { id: String(x.id), title: str(x.title, 500), date: D.isDateStr(x.date) ? x.date : null, time: mins(x.time), dur: x.dur > 0 && x.dur <= 1440 ? Math.round(x.dur) : null, done: !!x.done };
       if (x.doneAt) it.doneAt = D.isDateStr(x.doneAt) ? x.doneAt : null;
@@ -7138,14 +7154,18 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
     { k: 'btnPrimaryText', label: 'Button: primary text', v: '--btn-text', d: '#ffffff' },
     { k: 'btnSecondary', label: 'Button: secondary fill', v: '--btn-2', d: '#e9eef9' }
   ];
+  var DARK_COLORS = { page: '#0f1115', card: '#181b22', border: '#2a2f3a', text: '#f2f4f8', textSoft: '#9aa3b2', accent: '#ff7a4d', onAccent: '#1a0f0a', highlight: '#2b2a3a', highlightText: '#e7e3ff', success: '#3ecf7a', warning: '#f5b945', danger: '#ff6b6b', water: '#5ab8f5', finIncome: '#3ecf7a', finExpense: '#ff6b6b', finSave: '#a98bff', calEvent: '#ff7a4d', rail: '#181b22', btnPrimary: '#ff7a4d', btnPrimaryText: '#1a0f0a', btnSecondary: '#262a33' };
   function effColors() {
-    var c = (A.profile() || {}).colors || {}, out = {};
-    COLOR_LIST.forEach(function (it) { out[it.k] = c[it.k] || it.d; });
+    var pr = A.profile() || {}, th = pr.theme || 'light', c = pr.colors || {}, dk = th === 'dark' ? DARK_COLORS : {}, out = {};
+    COLOR_LIST.forEach(function (it) { out[it.k] = th === 'custom' ? (c[it.k] || it.d) : (dk[it.k] || it.d); });
     return out;
   }
   function applyColors() {
-    var root = document.documentElement, e = effColors();
+    var root = document.documentElement, e = effColors(), pr = A.profile() || {};
     COLOR_LIST.forEach(function (it) { root.style.setProperty(it.v, e[it.k]); });
+    root.style.setProperty('--text-1', e.text); root.style.setProperty('--text-2', e.textSoft); root.style.setProperty('--text-3', e.textSoft);
+    var avg = (parseInt(e.page.slice(1, 3), 16) + parseInt(e.page.slice(3, 5), 16) + parseInt(e.page.slice(5, 7), 16)) / 3;
+    root.dataset.theme = (pr.theme === 'dark' || (pr.theme === 'custom' && avg < 110)) ? 'dark' : 'light';
   }
   var lastColors = '';
   setInterval(function () {
@@ -7205,13 +7225,40 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
       var soundSection = h('section.panel.glass.lens', { 'aria-label': 'Sounds' }, h('h2', { text: 'Sounds' }),
         h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(!!p.mute), 'data-fk': 's-mute', onclick: function () { set(function (x) { x.mute = !x.mute; }); } }, h('i'), h('span', { text: 'Mute all sounds' })),
         h('button.switch', { type: 'button', role: 'switch', 'aria-checked': String(p.clicks !== false), 'data-fk': 's-clicks', onclick: function () { set(function (x) { x.clicks = x.clicks === false; }); } }, h('i'), h('span', { text: 'Soft click on buttons' })));
-      var cc = p.colors || {};
-      var colourSection = h('section.panel.glass.lens', { 'aria-label': 'Colours' }, h('h2', { text: 'Colours' }),
-        h('p.help', { text: 'Change any colour. Each one is separate. Reset brings back the default.' }),
-        h('div.colour-grid', null,
-          h('div.colour-list', null, COLOR_LIST.map(function (it) { return colourRow(it, set, cc); })),
-          h('div.colour-side', null, h('p.cp-soft', { text: 'Live preview' }), colourPreview())),
-        h('div.inline', null, h('button.btn.solid', { type: 'button', text: 'Reset all colours', onclick: function () { set(function (x) { x.colors = {}; }, 'Colours reset'); } })));
+      var cc = p.colors || {}, theme = p.theme || 'light';
+      function setTheme(t) { S.change(function (x) { x.profile.theme = t; }); setTimeout(function () { location.reload(); }, 400); }
+      function pickRow(label, help, value, onpick) {
+        var sw, hex;
+        hex = h('input.field.hexin', { type: 'text', value: value, maxlength: 7, 'aria-label': label + ' as hex', onchange: function () {
+          var v = hex.value.trim(); if (v.charAt(0) !== '#') v = '#' + v;
+          if (!/^#[0-9a-f]{6}$/i.test(v)) { hex.value = value; A.toast('Type a colour like #1F6FEB.'); return; }
+          onpick(v.toLowerCase());
+        } });
+        sw = h('input.swatch', { type: 'color', value: value, 'aria-label': label, onchange: function () { onpick(sw.value); } });
+        return h('div.cg-row', null, h('div.cg-text', null, h('b', { text: label }), h('small.dim', { text: help })), sw, hex);
+      }
+      function lumOf(hex) { return (0.299 * parseInt(hex.slice(1, 3), 16) + 0.587 * parseInt(hex.slice(3, 5), 16) + 0.114 * parseInt(hex.slice(5, 7), 16)) / 255; }
+      function textOn(hex) { return lumOf(hex) > 0.6 ? '#0d1b33' : '#ffffff'; }
+      function softOn(hex) { return lumOf(hex) > 0.5 ? '#6b6b70' : '#a9b0bd'; }
+      function putColours(map) { set(function (x) { x.colors = Object.assign({}, x.colors || {}, map); }); }
+      var cur = effColors();
+      var editor = h('div.cg-list', null,
+        pickRow('Main colour', 'Buttons, selected items and focus', cur.accent, function (v) { putColours({ accent: v, btnPrimary: v, onAccent: textOn(v), btnPrimaryText: textOn(v) }); }),
+        pickRow('Background', 'The page behind everything', cur.page, function (v) { putColours({ page: v }); }),
+        pickRow('Cards', 'Boxes and panels', cur.card, function (v) { putColours({ card: v, rail: v }); }),
+        pickRow('Text', 'Titles and main words', cur.text, function (v) { putColours({ text: v, textSoft: softOn(v) }); }),
+        pickRow('Highlight card', 'The soft coloured boxes', cur.highlight, function (v) { putColours({ highlight: v, highlightText: textOn(v) }); }));
+      var themeRow = h('div.theme-switch', { role: 'group', 'aria-label': 'Theme' }, [['light', 'Light'], ['dark', 'Dark'], ['custom', 'Custom']].map(function (o) {
+        return h('button.btn.small' + (theme === o[0] ? '.solid' : '.ghost'), { type: 'button', 'aria-pressed': String(theme === o[0]), text: o[1], onclick: function () { if (theme !== o[0]) setTheme(o[0]); } });
+      }));
+      var colourSection = h('section.panel.glass.lens', { 'aria-label': 'Colours' }, h('h2', { text: 'Colours' }), themeRow,
+        theme === 'custom'
+          ? [h('p.help', { text: 'Pick five colours. Everything else is worked out for you.' }),
+             h('div.colour-grid', null, editor, h('div.colour-side', null, h('p.cp-soft', { text: 'Live preview' }), colourPreview())),
+             h('div.inline', null, h('button.btn.solid', { type: 'button', text: 'Reset all colours', onclick: function () { set(function (x) { x.colors = {}; }, 'Colours reset'); } }))]
+          : [h('p.help', { text: theme === 'dark' ? 'Dark cards with light text.' : 'White cards, a soft grey background and orange buttons.' }),
+             h('div.colour-side', null, colourPreview()),
+             h('p.help', { text: 'Choose Custom above to change the five main colours.' })]);
       var waterHistSection = (function () {
         var water = S.get().water || {}, days = Object.keys(water).sort().reverse();
         function clock(ms) { var d = new Date(ms); return (d.getHours() < 10 ? '0' : '') + d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes(); }
@@ -8206,25 +8253,43 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
   var raf = 0;
   function fix() {
     raf = 0;
+    var dark = document.documentElement.dataset.theme === 'dark';
     document.querySelectorAll('#app *, .pageview *, .pageview, body > div, .scene ~ *').forEach(function (el) {
       if (el.matches(SKIP) || el.closest(SKIP) || el.closest('.oh-game canvas')) return;
       var bg = bgOf(el), lb = lum(bg);
       var hasText = Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
       if (!hasText) {
         var r = el.getBoundingClientRect();
-        if (lb < .2 && r.width * r.height > 2500 && el.id !== 'syncChip') el.style.setProperty('background', '#f7f7f8', 'important');
+        if (!dark && lb < .2 && r.width * r.height > 2500 && el.id !== 'syncChip') el.style.setProperty('background', '#f7f7f8', 'important');
         return;
       }
       var fg = rgba(getComputedStyle(el).color); if (!fg) return;
       var lf = lum(fg), ratio = (Math.max(lf, lb) + .05) / (Math.min(lf, lb) + .05);
       if (ratio >= 4.5) return;
-      if (lb < .2) { el.style.setProperty('background', '#f7f7f8', 'important'); el.style.setProperty('color', '#0d1b33', 'important'); }
+      if (dark) el.style.setProperty('color', lb > .5 ? '#0d1b33' : '#f2f4f8', 'important');
+      else if (lb < .2) { el.style.setProperty('background', '#f7f7f8', 'important'); el.style.setProperty('color', '#0d1b33', 'important'); }
       else el.style.setProperty('color', lb > .5 ? '#0d1b33' : '#ffffff', 'important');
     });
   }
   function queue() { if (!raf) raf = requestAnimationFrame(function () { setTimeout(fix, 60); }); }
   new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
   setTimeout(fix, 400);
+})();
+</script>
+<script id="orbit-views">
+(function () {
+  var WP = window.WP; if (!WP || !WP.app || !WP.app.views) return;
+  var views = WP.app.views;
+  Object.keys(views).forEach(function (k) {
+    var v = views[k];
+    if (!v || typeof v.render !== 'function' || v.__orbitClean) return;
+    var r = v.render;
+    v.render = function (root) {
+      root.style.height = ''; root.style.overflowY = ''; root.style.paddingBottom = '';
+      return r.apply(this, arguments);
+    };
+    v.__orbitClean = true;
+  });
 })();
 </script>
 </body>
