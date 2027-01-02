@@ -1110,7 +1110,7 @@ i.now { background: var(--lamp); box-shadow: 0 0 .5rem rgba(var(--rgb), .9); }
   --night: #f2f2f4; --ice: #0d1b33; --mist: #4a4a52; --dim: #6b6b70;
   --faint: rgba(13, 27, 51, .12); --hair: rgba(13, 27, 51, .1);
   --glass-bg: #ffffff; --glass-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(0, 0, 0, .05);
-  --ac: #1f6feb; --rgb: 31, 111, 235; --r-panel: 18px;
+  --ac: #f0542b; --rgb: 240, 84, 43; --r-panel: 18px;
 }
 html, body { background: #f2f2f4; color: #0d1b33; }
 .scene, .shade { display: none !important; }
@@ -1118,9 +1118,9 @@ html, body { background: #f2f2f4; color: #0d1b33; }
 </style>
 <style id="orbit-colours">
 :root {
-  --on-ac: #ffffff; --hi-bg: #dbe8ff; --hi-text: #1f4f9a; --card-border: #e5e5ea;
+  --on-ac: #ffffff; --hi-bg: #e6f0cc; --hi-text: #3e5a14; --card-border: #e5e5ea;
   --ok: #1f9d55; --warn: #d98e04; --bad: #d93025; --fin-in: #1f9d55; --fin-out: #d93025; --fin-save: #7c5cff;
-  --cal: #1f6feb; --rail-bg: #ffffff; --btn-bg: #1f6feb; --btn-text: #ffffff; --btn-2: #e9eef9;
+  --cal: #1f6feb; --rail-bg: #ffffff; --btn-bg: #f0542b; --btn-text: #ffffff; --btn-2: #efefef;
 }
 .glass, .pageview .glass, .weekview .glass { background: var(--glass-bg); border: 0.5px solid var(--card-border); }
 .btn.solid { background: var(--btn-bg); color: var(--btn-text); }
@@ -1183,6 +1183,76 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 .fbar i { display: block; height: 100%; background: var(--fin-save); border-radius: 999px; transition: width .5s var(--ease-out); }
 .frow b.in { color: var(--fin-in); }
 .frow b.out { color: var(--fin-out); }
+</style>
+<style id="orbit-job">
+.jobview .jtop { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.jcard, .paycard { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: .4rem; }
+.jcard h2 { font-size: 1.5rem; font-weight: 500; margin: .2rem 0 0; }
+.jdays { display: flex; align-items: baseline; gap: 10px; margin-top: .6rem; }
+.jdays b { font-size: 3rem; font-weight: 500; line-height: 1; color: var(--ac); }
+.paybox { position: relative; min-height: 4.2rem; display: flex; align-items: center; overflow: hidden; border-radius: 14px; background: var(--night); padding: 0 12px; }
+.paybox b { font-size: 1.9rem; font-weight: 500; letter-spacing: .08em; }
+.dogcover { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--glass-bg); animation: dog-in .45s var(--ease-out) both; }
+@keyframes dog-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+.jcols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.jcalcard, .jdaycard, .jrec { padding: 1rem 1.1rem; }
+.jcalcard .head, .jdaycard .head, .jrec .head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.jcalcard .head h2, .jdaycard .head h2, .jrec .head h2 { font-size: 1.15rem; font-weight: 500; margin: 0; }
+.jweek, .jgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+.jweek span { font-size: .75rem; color: var(--dim); text-align: center; }
+.jcell { min-height: 3.1rem; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: transparent; box-shadow: inset 0 0 0 .5px var(--card-border); transition: background-color .18s ease, transform .12s var(--ease-out); }
+.jcell:active { transform: scale(.95); }
+.jcell.out { opacity: .4; }
+.jcell.today span { color: var(--ac); font-weight: 500; }
+.jcell.sel { background: var(--hi-bg); color: var(--hi-text); }
+.jdots { display: flex; gap: 3px; }
+.jdots i, .jkey i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.jdots i.s-progress, .jkey i.s-progress { background: var(--warn); }
+.jdots i.s-done, .jkey i.s-done { background: var(--ok); }
+.jkey { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: .8rem; color: var(--dim); }
+.jkey span { display: inline-flex; align-items: center; gap: 5px; }
+.jlist { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.jtask { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: .6rem .7rem; border-radius: 14px; background: var(--night); }
+.jfrom { font-size: .72rem; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: var(--hi-bg); color: var(--hi-text); }
+.jtext { min-width: 0; display: flex; flex-direction: column; }
+.jtext b { font-weight: 500; overflow-wrap: anywhere; }
+.jstat { border-radius: 999px; padding: 5px 10px; font-size: .78rem; background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--card-border); color: var(--dim); white-space: nowrap; }
+.jstat.s-progress { background: var(--warn); color: #fff; box-shadow: none; }
+.jstat.s-done { background: var(--ok); color: #fff; box-shadow: none; }
+.jrec .jtask { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+@media (max-width: 860px) { .jobview .jtop, .jcols { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<style id="orbit-system">
+/* Orbit design system: one family of cards, pills, chips and spacing for every page. */
+:root {
+  --r-card: 20px; --r-ctl: 999px; --r-small: 12px;
+  --sp-1: .25rem; --sp-2: .5rem; --sp-3: .75rem; --sp-4: 1rem; --sp-6: 1.5rem;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, .04), 0 10px 30px rgba(15, 23, 42, .06);
+  --shadow-pop: 0 18px 44px rgba(15, 23, 42, .16);
+  --text-1: #0d1b33; --text-2: #4a4a52; --text-3: #6b6b70;
+}
+body { color: var(--text-1); }
+/* every card: white, soft edge, soft shadow, one radius */
+.glass, .panel.glass, .pageview .glass, .weekview .glass {
+  border-radius: var(--r-card); background: #fff; border: .5px solid var(--card-border); box-shadow: var(--shadow-card); color: var(--text-1);
+}
+/* text on light cards is always dark; muted text keeps readable contrast */
+.glass h1, .glass h2, .glass h3, .glass b, .glass strong { color: var(--text-1); }
+.glass .dim, .glass small, .glass .meta, .glass .help, .glass p.empty, .glass .mtag { color: var(--text-2); }
+/* one pill style for buttons */
+.btn, .icon-btn, .jstat, .jfrom, .mtag, .cp-chip { border-radius: var(--r-ctl); }
+.btn.solid { box-shadow: 0 6px 16px rgba(240, 84, 43, .22); }
+.btn:focus-visible, .icon-btn:focus-visible, .jcell:focus-visible, .mcard:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+/* page titles: one size, one weight */
+.title, .bar .title { font-size: 1.9rem; font-weight: 500; letter-spacing: -.01em; color: var(--text-1); }
+/* more air between cards on every page */
+.pageview { gap: 14px; }
+.pageview > .glass, .pageview > .mboard, .pageview > .jtop, .pageview > .jcols { margin-top: 14px; }
+/* empty states: one friendly style everywhere */
+.empty, .mempty { color: var(--text-2); text-align: center; padding: 1.6rem 1rem; border-radius: var(--r-small); background: #f7f7f8; }
+/* quiet, consistent focus and press feel */
+.glass, .btn, .icon-btn, .jcell, .mcard { transition: transform .18s var(--ease-out), box-shadow .18s ease, background-color .18s ease; }
+@media (prefers-reduced-motion: reduce) { .glass, .btn, .icon-btn, .jcell, .mcard { transition: none; } }
 </style>
 </head>
 <body>
@@ -3308,7 +3378,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
     if (p.dist === 'mi' || p.dist === 'km') b.profile.dist = p.dist;
     b.profile.reminders = !!p.reminders; b.profile.sound = !!p.sound;
     b.profile.mute = p.mute === true; b.profile.clicks = p.clicks !== false; b.profile.bgs = arr(p.bgs).map(String).slice(0, 30);
-    b.profile.bgMinutes = [0, 1, 5, 15, 60].indexOf(+p.bgMinutes) >= 0 ? +p.bgMinutes : 0; b.profile.bgStyle = ['fade', 'slide', 'zoom'].indexOf(p.bgStyle) >= 0 ? p.bgStyle : 'fade'; b.profile.cats = arr(p.cats).map(function (x) { return { id: String(x.id), name: str(x.name, 40), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color.toLowerCase() : '#63b3ed' }; }).slice(0, 100); b.profile.colors = (function (c) { var o = {}; c = c && typeof c === 'object' ? c : {}; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string' && /^#[0-9a-f]{6}$/i.test(c[k])) o[k] = c[k].toLowerCase(); }); return o; })(p.colors);
+    b.profile.bgMinutes = [0, 1, 5, 15, 60].indexOf(+p.bgMinutes) >= 0 ? +p.bgMinutes : 0; b.profile.bgStyle = ['fade', 'slide', 'zoom'].indexOf(p.bgStyle) >= 0 ? p.bgStyle : 'fade'; b.profile.job = (function (j) { j = j && typeof j === 'object' ? j : {}; return { company: str(j.company, 80), position: str(j.position, 80), joinDate: D.isDateStr(j.joinDate) ? j.joinDate : '', pay: str(j.pay, 40) }; })(p.job); b.profile.cats = arr(p.cats).map(function (x) { return { id: String(x.id), name: str(x.name, 40), color: /^#[0-9a-f]{6}$/i.test(x.color) ? x.color.toLowerCase() : '#63b3ed' }; }).slice(0, 100); b.profile.colors = (function (c) { var o = {}; c = c && typeof c === 'object' ? c : {}; Object.keys(c).forEach(function (k) { if (typeof c[k] === 'string' && /^#[0-9a-f]{6}$/i.test(c[k])) o[k] = c[k].toLowerCase(); }); return o; })(p.colors);
     b.items = arr(d.items).filter(function (x) { return x && typeof x.title === 'string' && x.id; }).map(function (x) {
       var it = { id: String(x.id), title: str(x.title, 500), date: D.isDateStr(x.date) ? x.date : null, time: mins(x.time), dur: x.dur > 0 && x.dur <= 1440 ? Math.round(x.dur) : null, done: !!x.done };
       if (x.doneAt) it.doneAt = D.isDateStr(x.doneAt) ? x.doneAt : null;
@@ -3354,6 +3424,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
     b.finance.tx = rows(fn.tx).map(function (x) { return { id: String(x.id), acc: String(x.acc), type: x.type === 'in' ? 'in' : 'out', amount: amt(x.amount), note: str(x.note, 80), date: D.isDateStr(x.date) ? x.date : D.fromDate(new Date()) }; });
     b.finance.jars = rows(fn.jars).map(function (x) { return { id: String(x.id), name: str(x.name, 80), note: str(x.note, 200), target: amt(x.target) || 1, log: rows(x.log).map(function (e) { return { id: String(e.id), amount: amt(e.amount), date: D.isDateStr(e.date) ? e.date : D.fromDate(new Date()) }; }) }; });
     b.media = rows(d.media).map(function (x) { return { id: String(x.id), kind: ['anime', 'manga', 'book', 'video', 'movie'].indexOf(x.kind) >= 0 ? x.kind : 'anime', title: str(x.title, 120), status: ['now', 'later', 'done', 'review'].indexOf(x.status) >= 0 ? x.status : 'now', pos: Math.max(0, Math.floor(amt(x.pos))), link: str(x.link, 500), cat: str(x.cat, 60), at: amt(x.at) }; });
+    b.jobs = rows(d.jobs).map(function (x) { return { id: String(x.id), title: str(x.title, 160), from: ['ceo', 'md', 'team', 'self'].indexOf(x.from) >= 0 ? x.from : 'self', repeat: ['none', 'daily', 'weekly', 'monthly'].indexOf(x.repeat) >= 0 ? x.repeat : 'none', date: D.isDateStr(x.date) ? x.date : D.fromDate(new Date()), status: ['pending', 'progress', 'done'].indexOf(x.status) >= 0 ? x.status : 'pending', doneOn: arr(x.doneOn).filter(function (v) { return D.isDateStr(v); }), at: amt(x.at) }; });
     b.board = rows(d.board).map(function (x) {
       var o = { id: String(x.id), type: x.type === 'img' ? 'img' : 'text', x: amt(x.x), y: amt(x.y), size: amt(x.size) || 48, z: amt(x.z) };
       if (o.type === 'img') o.img = String(x.img); else { o.text = str(x.text, 2000); o.color = /^#[0-9a-f]{6}$/i.test(x.color) ? x.color : '#ffffff'; o.bold = !!x.bold; }
@@ -3921,7 +3992,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
 (function () {
   'use strict';
   var WP = window.WP, D = WP.dates, S = WP.store, P = WP.parse, C = WP.change;
-  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['media', 'Read/Watch'], ['journal', 'Journal']];
+  var MENUS = [['today', 'Today'], ['week', 'Week'], ['goals', 'Goals'], ['habits', 'Habits'], ['workout', 'Workout'], ['focus', 'Focus'], ['finance', 'Finance'], ['media', 'Read/Watch'], ['job', 'Job'], ['journal', 'Journal']];
   var ui = { view: 'today', day: null, week: null, weekMode: S.get().profile.weekView, query: '', goalOpen: null, journalDay: null, journalQuery: '', habitEdit: null, focusLen: S.get().profile.lengths[1], focusItem: '', pour: null };
   var views = {}, viewEl, sheetRefresh = null, sheetGuard = null, lastDay = null, toastTimer = 0, focusTimer = 0, audio = null;
 
@@ -4024,6 +4095,7 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; }
     finance: 'M4 7h14a2 2 0 0 1 2 2v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 7l11-3v3 M16 13h1',
     board: 'M4 5h16v14H4z M8 14l3-3 3 3 2-2 4 4 M8.5 8.5h.01',
     focus: 'M12 7a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M12 10.5V14 M9.5 3.5h5 M12 3.5V7',
+    job: 'M3.5 8.5h17v11h-17z M9 8.5V6.5h6v2 M3.5 13h17',
     media: 'M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z M20 5.5A1.5 1.5 0 0 0 18.5 4H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z',
     journal: 'M6 4h11a1 1 0 0 1 1 1v15H7.5A1.5 1.5 0 0 1 6 18.5z M6 18.5A1.5 1.5 0 0 1 7.5 17H18 M9.5 8h5 M9.5 11h3.5',
     settings: 'M4 7h10 M18 7h2 M16 5v4 M4 17h2 M10 17h10 M8 15v4',
@@ -7007,10 +7079,10 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
     { k: 'border', label: 'Card border', v: '--card-border', d: '#e5e5ea' },
     { k: 'text', label: 'Main text', v: '--ice', d: '#0d1b33' },
     { k: 'textSoft', label: 'Secondary text', v: '--dim', d: '#6b6b70' },
-    { k: 'accent', label: 'Accent (focus, active tabs)', v: '--ac', d: '#1f6feb' },
+    { k: 'accent', label: 'Accent (focus, active tabs)', v: '--ac', d: '#f0542b' },
     { k: 'onAccent', label: 'Text on accent', v: '--on-ac', d: '#ffffff' },
-    { k: 'highlight', label: 'Highlight card', v: '--hi-bg', d: '#dbe8ff' },
-    { k: 'highlightText', label: 'Highlight card text', v: '--hi-text', d: '#1f4f9a' },
+    { k: 'highlight', label: 'Highlight card', v: '--hi-bg', d: '#e6f0cc' },
+    { k: 'highlightText', label: 'Highlight card text', v: '--hi-text', d: '#3e5a14' },
     { k: 'success', label: 'Success (done, completed)', v: '--ok', d: '#1f9d55' },
     { k: 'warning', label: 'Warning (due soon, under review)', v: '--warn', d: '#d98e04' },
     { k: 'danger', label: 'Danger (delete, bin)', v: '--bad', d: '#d93025' },
@@ -7020,7 +7092,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
     { k: 'finSave', label: 'Finance: savings and jars', v: '--fin-save', d: '#7c5cff' },
     { k: 'calEvent', label: 'Calendar event (new events)', v: '--cal', d: '#1f6feb' },
     { k: 'rail', label: 'Sidebar background', v: '--rail-bg', d: '#ffffff' },
-    { k: 'btnPrimary', label: 'Button: primary fill', v: '--btn-bg', d: '#1f6feb' },
+    { k: 'btnPrimary', label: 'Button: primary fill', v: '--btn-bg', d: '#f0542b' },
     { k: 'btnPrimaryText', label: 'Button: primary text', v: '--btn-text', d: '#ffffff' },
     { k: 'btnSecondary', label: 'Button: secondary fill', v: '--btn-2', d: '#e9eef9' }
   ];
@@ -7112,6 +7184,13 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
               })));
           })) : h('p.empty', { text: 'No water logged yet.' }));
       })();
+      var jp0 = p.job || {};
+      var jobSection = h('section.panel.glass.lens', { 'aria-label': 'Job' }, h('h2', { text: 'Job' }),
+        h('p.help', { text: 'Shown on the Job tab. Your pay stays hidden under the dog until you tap Show pay.' }),
+        row('Company', h('input.field', { type: 'text', value: jp0.company || '', maxlength: 80, 'aria-label': 'Company', onchange: function () { var v = this.value.trim(); set(function (x) { x.job = Object.assign({}, x.job || {}, { company: v }); }); } })),
+        row('Position', h('input.field', { type: 'text', value: jp0.position || '', maxlength: 80, 'aria-label': 'Position', onchange: function () { var v = this.value.trim(); set(function (x) { x.job = Object.assign({}, x.job || {}, { position: v }); }); } })),
+        row('Join date', h('input.field', { type: 'date', value: jp0.joinDate || '', 'aria-label': 'Join date', onchange: function () { var v = this.value; if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) { this.value = jp0.joinDate || ''; return; } set(function (x) { x.job = Object.assign({}, x.job || {}, { joinDate: v }); }); } }), 'The Job tab counts the days from this date.'),
+        row('Pay', h('input.field', { type: 'text', value: jp0.pay || '', maxlength: 40, 'aria-label': 'Pay', placeholder: 'For example 45,000 per month', onchange: function () { var v = this.value.trim(); set(function (x) { x.job = Object.assign({}, x.job || {}, { pay: v }); }); } }), 'Hidden on the Job tab until you tap Show pay.'));
       var cats = p.cats || [];
       function catDelete(c) {
           var before = S.get().profile.cats.slice(), moved = S.get().media.filter(function (m) { return m.cat === c.id; }).map(function (m) { return m.id; });
@@ -7167,7 +7246,7 @@ window.BODY={"front":{"chest":"M272.91 422.84c-18.95-17.19-22-57-12.64-78.79 5.5
             row('Daily target', h('div.inline', null, target, h('span.dim', { text: p.unit }))),
             row('Weights', seg('Weights', [['lb', 'Pounds'], ['kg', 'Kilos']], p.weight, function (v) { set(function (x) { x.weight = v; }); }, 's-weight')),
             row('Distance', seg('Distance', [['mi', 'Miles'], ['km', 'Kilometers']], p.dist, function (v) { set(function (x) { x.dist = v; }); }, 's-dist'))),
-          colourSection, categorySection, waterHistSection, bgSection, soundSection,
+          colourSection, jobSection, categorySection, waterHistSection, bgSection, soundSection,
           h('section.panel.glass.lens', { 'aria-label': 'Reminders' }, h('h2', { text: 'Reminders' }),
             remind,
             h('p.help', { text: canNotify ? 'Only works while this planner is open.' : 'This browser cannot show notifications.' }),
@@ -7475,6 +7554,118 @@ input.sw::-webkit-color-swatch-wrapper { padding: 0; } input.sw::-webkit-color-s
     if (cat) chip.style.setProperty('--cat', cat.color); else chip.classList.add('nocat');
     return chip;
   }
+  /* ================= Job: work days, work calendar, repeating work, pay under a dog ================= */
+  var jobMonth = null, jobDay = null, jobPayShown = false;
+  var JOB_FROM = [['ceo', 'CEO'], ['md', 'MD'], ['team', 'Team'], ['self', 'I gave it']];
+  var JOB_STATUS = [['pending', 'Pending'], ['progress', 'In progress'], ['done', 'Completed']];
+  var JOB_REPEAT = [['none', 'Once'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
+  var DOG_SVG = '<svg viewBox="0 0 120 100" width="96" height="80" aria-hidden="true"><ellipse cx="60" cy="58" rx="40" ry="30" fill="#e7b27a"/><circle cx="60" cy="38" r="26" fill="#f0c48d"/><ellipse cx="36" cy="26" rx="10" ry="16" fill="#b9793f" transform="rotate(-18 36 26)"/><ellipse cx="84" cy="26" rx="10" ry="16" fill="#b9793f" transform="rotate(18 84 26)"/><circle cx="50" cy="36" r="3.2" fill="#2b1b10"/><circle cx="70" cy="36" r="3.2" fill="#2b1b10"/><circle cx="51" cy="35" r="1" fill="#fff"/><circle cx="71" cy="35" r="1" fill="#fff"/><ellipse cx="60" cy="47" rx="6" ry="4.5" fill="#2b1b10"/><path d="M54 53 Q60 59 66 53" fill="none" stroke="#2b1b10" stroke-width="2" stroke-linecap="round"/><path d="M56 56 Q60 66 64 56 Z" fill="#ef6b6b"/><ellipse cx="40" cy="44" rx="4" ry="2.6" fill="#f08d8d" opacity=".6"/><ellipse cx="80" cy="44" rx="4" ry="2.6" fill="#f08d8d" opacity=".6"/><ellipse cx="44" cy="84" rx="9" ry="6" fill="#d9a066"/><ellipse cx="76" cy="84" rx="9" ry="6" fill="#d9a066"/></svg>';
+  function jobDaysSince(joinStr) {
+    if (!D.isDateStr(joinStr)) return null;
+    return Math.max(0, Math.round((new Date(A.today() + 'T00:00:00') - new Date(joinStr + 'T00:00:00')) / 86400000));
+  }
+  function jobOn(date) {
+    return S.get().jobs.filter(function (t) {
+      if (t.repeat === 'none') return t.date === date;
+      if (date < t.date) return false;
+      var a = new Date(t.date + 'T00:00:00'), b = new Date(date + 'T00:00:00');
+      if (t.repeat === 'daily') return true;
+      if (t.repeat === 'weekly') return a.getDay() === b.getDay();
+      return a.getDate() === b.getDate();
+    });
+  }
+  function jobStatus(t, date) { return t.repeat === 'none' ? t.status : ((t.doneOn || []).indexOf(date) >= 0 ? 'done' : 'pending'); }
+  function jobCycle(t, date) {
+    S.change(function (s) {
+      var x = find(s.jobs, t.id); if (!x) return;
+      if (x.repeat !== 'none') { x.doneOn = x.doneOn || []; var i = x.doneOn.indexOf(date); if (i >= 0) x.doneOn.splice(i, 1); else x.doneOn.push(date); return; }
+      x.status = x.status === 'pending' ? 'progress' : x.status === 'progress' ? 'done' : 'pending';
+    });
+  }
+  function jobRemove(t) {
+    S.change(function (s) { s.jobs = s.jobs.filter(function (k) { return k.id !== t.id; }); });
+    A.toast('Deleted ' + (t.title.length > 30 ? t.title.slice(0, 29) + '...' : t.title), function () { S.change(function (s) { s.jobs.push(t); }); });
+  }
+  function jobLabel(list, v) { var o = list.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : ''; }
+  function jobForm(t, day) {
+    form(t ? 'Edit task' : 'New task', [
+      { k: 'title', label: 'Task', value: t ? t.title : '', need: 1 },
+      { k: 'from', label: 'Given by', type: 'select', value: t ? t.from : 'ceo', options: JOB_FROM },
+      { k: 'repeat', label: 'How often', type: 'select', value: t ? t.repeat : 'none', options: JOB_REPEAT },
+      { k: 'date', label: 'Date (YYYY-MM-DD)', value: t ? t.date : (day || A.today()) },
+      { k: 'status', label: 'Status', type: 'select', value: t ? t.status : 'pending', options: JOB_STATUS }
+    ], function (v) {
+      if (!D.isDateStr(v.date)) return 'Type the date like 2027-01-15.';
+      var rec = { title: v.title.slice(0, 160), from: v.from, repeat: v.repeat, date: v.date, status: v.status };
+      S.change(function (s) { if (t) Object.assign(find(s.jobs, t.id), rec); else s.jobs.push(Object.assign({ id: S.uid(), doneOn: [], at: Date.now() }, rec)); });
+    }, t && function () { jobRemove(t); }, 'Delete task');
+  }
+  function jobTask(t, day) {
+    var st = jobStatus(t, day);
+    return h('div.jtask', { key: t.id + day },
+      h('span.jfrom', { text: jobLabel(JOB_FROM, t.from) }),
+      h('div.jtext', null, h('b', { text: t.title, dir: 'auto' }), h('small.dim', { text: jobLabel(JOB_REPEAT, t.repeat) })),
+      h('button.jstat.s-' + st, { type: 'button', text: jobLabel(JOB_STATUS, st), title: 'Tap to change', onclick: function () { jobCycle(t, day); } }),
+      btn('Edit', function () { jobForm(t, day); }, '.small.ghost'));
+  }
+  function jobGridCells(month) {
+    var y = +month.slice(0, 4), m = +month.slice(5, 7) - 1, offset = (new Date(y, m, 1).getDay() + 6) % 7, out = [], i;
+    for (i = 0; i < 42; i++) out.push(D.fromDate(new Date(y, m, 1 - offset + i)));
+    return out;
+  }
+  A.views.job = {
+    render: function (root) {
+      var s = S.get(), jp = s.profile.job || {}, t = A.today(), days = jobDaysSince(jp.joinDate);
+      if (!jobMonth) jobMonth = t.slice(0, 7);
+      if (!jobDay) jobDay = t;
+      var my = +jobMonth.slice(0, 4), mm = +jobMonth.slice(5, 7) - 1;
+      var monthName = new Date(my, mm, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      var cells = jobGridCells(jobMonth).map(function (d) {
+        var list = jobOn(d), dn = +d.slice(8, 10), out = d.slice(0, 7) !== jobMonth;
+        return h('button.jcell' + (out ? '.out' : '') + (d === t ? '.today' : '') + (d === jobDay ? '.sel' : ''), { type: 'button', 'aria-label': D.label(d, t, { long: true }) + (list.length ? ', ' + list.length + ' tasks' : ''), 'aria-pressed': String(d === jobDay), onclick: function () { jobDay = d; A.render(); } },
+          h('span', { text: String(dn) }),
+          list.length ? h('div.jdots', null, list.slice(0, 3).map(function (x) { return h('i.s-' + jobStatus(x, d)); })) : null);
+      });
+      var dayTasks = jobOn(jobDay);
+      var recurring = s.jobs.filter(function (x) { return x.repeat !== 'none'; });
+      var shift = function (n) { var dt = new Date(my, mm + n, 1); jobMonth = D.fromDate(dt).slice(0, 7); A.render(); };
+      var payText = jp.pay ? String(jp.pay) : 'Not set';
+      var dog = document.createElement('div'); dog.className = 'dogcover'; dog.innerHTML = DOG_SVG;
+      root.replaceChildren(h('div.pageview.jobview', null,
+        h('div.bar', null, h('h1.title', { text: 'Job' }), h('span.grow'), btn('+ Task', function () { jobForm(null, jobDay); }, '.solid')),
+        h('div.jtop', null,
+          h('section.glass.panel.jcard', null,
+            h('span.mtag', { text: jp.position || 'Position not set' }),
+            h('h2', { text: jp.company || 'Company not set' }),
+            h('div.jdays', null, h('b', { text: days == null ? '-' : String(days) }), h('span', { text: days == null ? 'Set your join date in Settings' : 'days working' })),
+            jp.joinDate ? h('p.dim', { text: 'Since ' + D.label(jp.joinDate, t, { long: true }) }) : null),
+          h('section.glass.panel.paycard', null,
+            h('span.dim', { text: 'Pay' }),
+            h('div.paybox', null, h('b', { text: jobPayShown ? payText : '\u2022\u2022\u2022\u2022\u2022' }), jobPayShown ? null : dog),
+            btn(jobPayShown ? 'Hide pay' : 'Show pay', function () { jobPayShown = !jobPayShown; A.render(); }, '.small'))),
+        h('div.jcols', null,
+          h('section.glass.panel.jcalcard', null,
+            h('div.head', null, h('h2', { text: monthName }), h('span.grow'),
+              btn('\u2039', function () { shift(-1); }, '.small.ghost'), btn('Today', function () { jobMonth = t.slice(0, 7); jobDay = t; A.render(); }, '.small.ghost'), btn('\u203a', function () { shift(1); }, '.small.ghost')),
+            h('div.jweek', null, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (x) { return h('span', { text: x }); })),
+            h('div.jgrid', null, cells),
+            h('div.jkey', null, h('span', null, h('i.s-pending'), 'Pending'), h('span', null, h('i.s-progress'), 'In progress'), h('span', null, h('i.s-done'), 'Completed'))),
+          h('section.glass.panel.jdaycard', null,
+            h('div.head', null, h('h2', { text: D.label(jobDay, t, { long: true }) })),
+            dayTasks.length ? h('div.jlist', null, dayTasks.map(function (x) { return jobTask(x, jobDay); })) : h('p.empty', { text: 'Nothing for this day.' }))),
+        h('section.glass.panel.jrec', null,
+          h('div.head', null, h('h2', { text: 'Daily, weekly and monthly work' })),
+          recurring.length ? h('div.jlist', null, recurring.map(function (x) {
+            var onToday = jobOn(t).indexOf(x) >= 0;
+            return h('div.jtask', { key: 'r' + x.id },
+              h('span.jfrom', { text: jobLabel(JOB_FROM, x.from) }),
+              h('div.jtext', null, h('b', { text: x.title, dir: 'auto' }), h('small.dim', { text: jobLabel(JOB_REPEAT, x.repeat) + ' \u00b7 from ' + D.label(x.date, t) })),
+              onToday ? h('button.jstat.s-' + jobStatus(x, t), { type: 'button', text: jobStatus(x, t) === 'done' ? 'Done today' : 'Mark done today', onclick: function () { jobCycle(x, t); } }) : h('span.dim', { text: 'Not today' }),
+              btn('Edit', function () { jobForm(x, x.date); }, '.small.ghost'));
+          })) : h('p.empty', { text: 'Add a task and choose Daily, Weekly or Monthly to see it here.' }))));
+    }
+  };
+
   /* ================= Read / Watch: four sections, drag to move, drop on the bin ================= */
   var MEDIA_KIND = { anime: 'Anime or series', manga: 'Manga', book: 'Book', video: 'YouTube video', movie: 'Movie' };
   var MEDIA_STATUS = [['now', 'Watching / reading'], ['done', 'Completed'], ['later', 'Plan to watch / read'], ['review', 'Under review']];
